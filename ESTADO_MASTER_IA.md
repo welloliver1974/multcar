@@ -337,3 +337,21 @@ MAF alternativo. `setExtended()` atualiza os cards via `EXT_MAP` (PID → id do 
 
 > **Regra de ouro final:** quando este doc e outro divergirem, **confie neste**.
 > Nunca mais confie em disassembly caseado à mão — só Capstone, validado no firmware E no app oficial.
+
+---
+
+## 11. 🔧 v1.6.10 (25/12/2026) — PIDs do painel no polling contínuo
+
+- **Sintoma (log 14:51 do usuário):** após a descoberta inicial, o app só repetia
+  `05 / 0C / 10 / 0D`. Consumo instantâneo, Vácuo MAP, Mistura Flex (LTFT) e Borboleta
+  ficavam fixos.
+- **Causa raiz:** MAP (`0x0B`), borboleta (`0x11`), LTFT (`0x07`) e tensão (`0x42`)
+  estavam só na `DESCOBERTA` (1x ao conectar) e fora da rotação contínua
+  (`POLL_OFICIAL`) e do `EXTRA`. O consumo Speed-Density depende de RPM+MAP+LTFT+velocidade.
+- **Correção:** `CICLO_RAPIDO` contínuo com
+  `0C, 0D, 0B, 11, 07, 0C, 0B, 11, 05, 10, 42, 0D`
+  (RPM/vel/MAP/borboleta ~2x/ciclo; LTFT/temp/MAF alt./tensão 1x/ciclo) + `EXTRA`
+  a cada 10 pedidos, agora incluindo `0x0F` e `0x14`.
+- **Arquivos:** `multcar-app/www/index.html` (+ espelhos `index.html` e `preview-dashboard.html`).
+- **APK:** `Multcar_Pro_v1.6.10.apk`. Validado com `node tools/validate_js.js` e build Gradle OK.
+- **Pendente:** teste de campo do usuário para confirmar os mostradores ao vivo.
