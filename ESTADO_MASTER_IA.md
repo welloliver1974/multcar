@@ -21,9 +21,12 @@
 > - v1.6.9 → **DTC sem códigos falsos** (padding 0xAA/0xFF ignorado) + abas Bateria/Consumo honestas (sem valores decorativos)
 
 **ℹ️ Sobre o CONSUMO (pergunta do usuário em 20/11):** o AD10 **não fornece consumo**.
-O app calcula via **Speed-Density**: `L/h = RPM × MAP(kPa) × 0.00034 × (1 + LTFT/100)`,
+O app calcula via **Speed-Density**: `L/h = RPM × MAP(kPa) × 0.00004 × (1 + LTFT/100)`,
 com RPM/MAP/LTFT **reais do AD10** (PIDs 0x0C/0x0B/0x07). É uma **estimativa** (o app
 oficial XTOOL também calcula, não lê consumo direto). Confiável como tendência, não medição exata.
+> **v1.6.11:** a constante era `0.00034` (~9× maior que o físico para o 1.4 SPE/4), o que
+> mostrava ~10 L/h em marcha lenta e ~2 km/L na estrada; corrigida para `0.00004`
+> (1,4 L, 4 tempos, VE ~0,85, AFR 14,7, densidade ~0,74 kg/L) + integração de viagem real.
 > **📌 Único ajuste cosmético pendente (opcional):** suprimir o toast "💡 Dica de Comunicação"
 > que aparece quando o dongle ainda não respondeu (falso positivo no início).
 
@@ -355,3 +358,31 @@ MAF alternativo. `setExtended()` atualiza os cards via `EXT_MAP` (PID → id do 
 - **Arquivos:** `multcar-app/www/index.html` (+ espelhos `index.html` e `preview-dashboard.html`).
 - **APK:** `Multcar_Pro_v1.6.10.apk`. Validado com `node tools/validate_js.js` e build Gradle OK.
 - **Pendente:** teste de campo do usuário para confirmar os mostradores ao vivo.
+
+---
+
+## 12. 🔧 v1.6.11 (25/12/2026) — revisão geral: consumo, VIN, DTC/ISO-TP, PIDs J1979, proteção TX
+
+- **Consumo ~9× alto:** constante Speed-Density era `0.00034`; corrigida para `0.00004`
+  (física do 1.4 SPE/4). A viagem agora integra distância e combustível reais (km/L médio e custo).
+- **VIN truncado:** o parser antigo pegava só o 1º quadro ISO-TP (mostrava só "9BG").
+  Agora há reassembler ISO-TP (First + Consecutive Frames) e o VIN completo aparece na aba Veículo
+  (`9BGKT69L0FG276581` no log oficial de 15/11).
+- **DTC deslocado em 1 byte:** o byte após `0x43` é a **quantidade** de DTCs, não o 1º DTC;
+  corrigido para single-frame e multi-frame (respeitando a contagem). Decodificação unificada.
+- **PIDs estendidos fora do SAE J1979:** rótulos/fórmulas corrigidos (0x0F=temp. ar admissão,
+  0x2E=purga EVAP, 0x2F=nível de combustível, 0x30=aquecimentos, 0x31=distância desde apagar falhas,
+  0x32=pressão EVAP, 0x43=carga absoluta, 0x44=razão ar/comb. comandada, 0x45=borboleta relativa,
+  0x47=borboleta absoluta B, 0x4A=pedal E, 0x4C=atuador comandado, 0x1F=tempo desde partida A/B,
+  0x01=MIL+DTC count). Cards da aba 📈 Dados renomeados.
+- **Proteção TX morta:** `ad10TxFailStreak` agora incrementa em falha real (nativo/WebBLE/sem canal)
+  e o polling para após 3 falhas seguidas com toast de orientação (como documentado na v1.6.8).
+- **Corrida stopPolling × pollStep:** geração de polling (`pollGeneration`) impede que um loop
+  antigo ressuscite após desconexão ou troca de modo.
+- **UI/UX:** 0-100 só arma a partir de 0 km/h e cancela se abortar; textos de temperatura/consumo/
+  bateria honestos (sem valores decorativos); aba Bateria aguarda PID 0x42; pausa do computador de
+  bordo integra viagem. Modo ELM327 ganhou parser ASCII básico (respostas `41 ...`).
+- **Arquivos:** `multcar-app/www/index.html` (+ espelhos `index.html` e `preview-dashboard.html`).
+- **APK:** `Multcar_Pro_v1.6.11.apk`. Validado com `node tools/validate_js.js` e build Gradle OK.
+- **Pendente / não testado no carro:** VIN completo, consumo real (marcha lenta/estrada), DTC real,
+  proteção TX e modo ELM327 (experimental; VIN multi-frame no ELM não é remontado).

@@ -815,7 +815,7 @@
     <div class="brand">
       <h1>🏎️ MULTCAR</h1>
       <span class="badge">Prisma 1.4</span>
-      <span class="badge version-badge" id="appVersionBadge" title="Multcar Pro v1.6.10 — polling MAP/borboleta/LTFT/tensão ao vivo">v1.6.10 • 25/12</span>
+      <span class="badge version-badge" id="appVersionBadge" title="Multcar Pro v1.6.11 — consumo, VIN, DTC, ISO-TP e proteção TX">v1.6.11 • 25/12</span>
     </div>
     <div class="header-actions">
       <div class="status-badge">
@@ -1151,9 +1151,9 @@ Toque em "⚡ Diagnosticar" para que o Mecânico IA avalie todos os sensores do 
         <h2 style="font-size: 0.95rem; color: #fff; margin-bottom: 8px;">🔋 Teste de Partida (Cranking Health)</h2>
         <div class="module-grid">
           <div class="stat-card">
-            <div class="label">Tensão em Repouso</div>
-            <div class="num" id="restVoltage">12.50 V</div>
-            <div style="font-size: 0.65rem; color: var(--green);">Faixa ideal: 12.4V a 12.8V</div>
+            <div class="label">Tensão da ECU</div>
+            <div class="num" id="restVoltage">— (aguardando ECU)</div>
+            <div style="font-size: 0.65rem; color: var(--text-dim);">Repouso: 12.4–12.8V • Motor: 13.5–14.8V</div>
           </div>
           <div class="stat-card">
             <div class="label">Queda na Partida</div>
@@ -1161,8 +1161,8 @@ Toque em "⚡ Diagnosticar" para que o Mecânico IA avalie todos os sensores do 
             <div style="font-size: 0.65rem; color: var(--green);">Limite seguro: > 9.5V</div>
           </div>
         </div>
-        <div style="background: rgba(16, 185, 129, 0.1); border: 1px solid var(--green); border-radius: 6px; padding: 10px; margin-top: 8px; font-size: 0.8rem;" id="batteryDiagnostic">
-          ✅ Bateria saudável e alternador com carregamento normal.
+        <div style="background: rgba(148, 163, 184, 0.08); border: 1px solid var(--card-border); border-radius: 6px; padding: 10px; margin-top: 8px; font-size: 0.8rem; color: var(--text-dim);" id="batteryDiagnostic">
+          ⏳ Aguardando leitura de tensão da ECU (PID 0x42)...
         </div>
       </div>
     </div>
@@ -1181,17 +1181,17 @@ Toque em "⚡ Diagnosticar" para que o Mecânico IA avalie todos os sensores do 
           <div class="stat-card">
             <div class="label">Consumo Instantâneo</div>
             <div class="num" id="instantKml" style="color: var(--accent);">—</div>
-            <div style="font-size: 0.65rem; color: var(--text-dim);">Parado: 0.9 L/h</div>
+            <div style="font-size: 0.65rem; color: var(--text-dim);">Referência parado: ~0.9 L/h</div>
           </div>
           <div class="stat-card">
             <div class="label">Consumo Médio</div>
             <div class="num" id="avgKml" style="color: var(--green);">—</div>
-            <div style="font-size: 0.65rem; color: var(--text-dim);">Viagem: 18.4 km</div>
+            <div style="font-size: 0.65rem; color: var(--text-dim);" id="tripDistance">Viagem: 0.00 km</div>
           </div>
           <div class="stat-card">
             <div class="label">Custo da Viagem</div>
             <div class="num" id="tripCostReais" style="color: var(--yellow);">—</div>
-            <div style="font-size: 0.65rem; color: var(--text-dim);">Gasto: 1.56 L</div>
+            <div style="font-size: 0.65rem; color: var(--text-dim);" id="tripFuelUsed">Gasto: 0.00 L</div>
           </div>
         </div>
       </div>
@@ -1264,24 +1264,24 @@ Toque em "⚡ Diagnosticar" para que o Mecânico IA avalie todos os sensores do 
           Sensores adicionais lidos do AD10 em tempo real. Toque na aba para acompanhar.
         </p>
         <div class="module-grid" id="extendedGrid">
-          <div class="stat-card"><div class="label">MAF</div><div class="num" id="extMAF" style="font-size:0.95rem;">--</div></div>
+          <div class="stat-card"><div class="label">Temp. ar admissão (IAT)</div><div class="num" id="extMAF" style="font-size:0.95rem;">--</div></div>
           <div class="stat-card"><div class="label">Avanço de ignição</div><div class="num" id="extAdv" style="font-size:0.95rem;">--</div></div>
-          <div class="stat-card"><div class="label">Sonda Lambda 1</div><div class="num" id="extLambda1" style="font-size:0.95rem;">--</div></div>
-          <div class="stat-card"><div class="label">Sonda Lambda 2</div><div class="num" id="extLambda2" style="font-size:0.95rem;">--</div></div>
+          <div class="stat-card"><div class="label">Sonda Lambda 1 (B1S1)</div><div class="num" id="extLambda1" style="font-size:0.95rem;">--</div></div>
+          <div class="stat-card"><div class="label">Sonda Lambda 2 (B1S2)</div><div class="num" id="extLambda2" style="font-size:0.95rem;">--</div></div>
           <div class="stat-card"><div class="label">Nível de combustível</div><div class="num" id="extFuel" style="font-size:0.95rem;">--</div></div>
           <div class="stat-card"><div class="label">Purga evaporativa</div><div class="num" id="extPurge" style="font-size:0.95rem;">--</div></div>
-          <div class="stat-card"><div class="label">Tensão do sistema</div><div class="num" id="extSysVolt" style="font-size:0.95rem;">--</div></div>
-          <div class="stat-card"><div class="label">Avanço máximo</div><div class="num" id="extAdvMax" style="font-size:0.95rem;">--</div></div>
-          <div class="stat-card"><div class="label">EGR</div><div class="num" id="extEgr" style="font-size:0.95rem;">--</div></div>
-          <div class="stat-card"><div class="label">Pressão absoluta</div><div class="num" id="extPress" style="font-size:0.95rem;">--</div></div>
-          <div class="stat-card"><div class="label">Carga de referência</div><div class="num" id="extRefLoad" style="font-size:0.95rem;">--</div></div>
-          <div class="stat-card"><div class="label">Comando EGR</div><div class="num" id="extCmdEgr" style="font-size:0.95rem;">--</div></div>
-          <div class="stat-card"><div class="label">Erro EGR</div><div class="num" id="extErrEgr" style="font-size:0.95rem;">--</div></div>
+          <div class="stat-card"><div class="label">Tensão do módulo</div><div class="num" id="extSysVolt" style="font-size:0.95rem;">--</div></div>
+          <div class="stat-card"><div class="label">Distância desde apagar falhas</div><div class="num" id="extAdvMax" style="font-size:0.95rem;">--</div></div>
+          <div class="stat-card"><div class="label">Pressão do sistema EVAP</div><div class="num" id="extEgr" style="font-size:0.95rem;">--</div></div>
+          <div class="stat-card"><div class="label">Pressão barométrica</div><div class="num" id="extPress" style="font-size:0.95rem;">--</div></div>
+          <div class="stat-card"><div class="label">Carga absoluta</div><div class="num" id="extRefLoad" style="font-size:0.95rem;">--</div></div>
+          <div class="stat-card"><div class="label">Razão ar/comb. comandada</div><div class="num" id="extCmdEgr" style="font-size:0.95rem;">--</div></div>
+          <div class="stat-card"><div class="label">Posição relativa borboleta</div><div class="num" id="extErrEgr" style="font-size:0.95rem;">--</div></div>
           <div class="stat-card"><div class="label">Temp. ambiente</div><div class="num" id="extAmbTemp" style="font-size:0.95rem;">--</div></div>
-          <div class="stat-card"><div class="label">Temp. compartimento</div><div class="num" id="extBayTemp" style="font-size:0.95rem;">--</div></div>
-          <div class="stat-card"><div class="label">Controle de marcha</div><div class="num" id="extIdle" style="font-size:0.95rem;">--</div></div>
-          <div class="stat-card"><div class="label">Tempo com MIL</div><div class="num" id="extMilTime" style="font-size:0.95rem;">--</div></div>
-          <div class="stat-card"><div class="label">MAF (alternativo)</div><div class="num" id="extMafAlt" style="font-size:0.95rem;">--</div></div>
+          <div class="stat-card"><div class="label">Borboleta absoluta B</div><div class="num" id="extBayTemp" style="font-size:0.95rem;">--</div></div>
+          <div class="stat-card"><div class="label">Pedal acelerador (E)</div><div class="num" id="extIdle" style="font-size:0.95rem;">--</div></div>
+          <div class="stat-card"><div class="label">Atuador borboleta comandado</div><div class="num" id="extMilTime" style="font-size:0.95rem;">--</div></div>
+          <div class="stat-card"><div class="label">MAF (fluxo de ar)</div><div class="num" id="extMafAlt" style="font-size:0.95rem;">--</div></div>
         </div>
       </div>
     </div>
@@ -1389,6 +1389,40 @@ Toque em "⚡ Diagnosticar" para que o Mecânico IA avalie todos os sensores do 
     let lastKnownMap = 35;
     let lastKnownLtft = 0;
     let lastKnownThrottle = 0;
+    let tripDistanceKm = 0;
+    let tripFuelLiters = 0;
+
+    /**
+     * Estimativa Speed-Density de vazão de combustível (L/h) para o SPE/4 1.4 Flex.
+     * Constante teórica ~0,00004 (1,4 L, 4 tempos, VE ~0,85, AFR 14,7, densidade ~0,74 kg/L).
+     * A v1.6.9 usava 0,00034 (~9x maior): mostrava ~10 L/h em marcha lenta e ~2 km/L na estrada.
+     */
+    function estimateFuelFlowLh(rpm, mapKpa, ltftPercent) {
+      const sRpm = Math.max(rpm || 0, 0);
+      const sMap = Math.max(mapKpa || 0, 15);
+      const sLtft = isNaN(ltftPercent) ? 0 : ltftPercent;
+      return (sRpm * sMap * 0.00004) * (1 + (sLtft / 100));
+    }
+
+    function renderTripStats() {
+      const price = parseFloat(document.getElementById('fuelPrice')?.value) || 0;
+      const avgEl = document.getElementById('avgKml');
+      if (avgEl) {
+        avgEl.textContent = (tripDistanceKm > 0.05 && tripFuelLiters > 0.01)
+          ? (tripDistanceKm / tripFuelLiters).toFixed(1) + ' km/L'
+          : '—';
+      }
+      const costEl = document.getElementById('tripCostReais');
+      if (costEl) {
+        costEl.textContent = tripFuelLiters > 0.01
+          ? 'R$ ' + (tripFuelLiters * price).toFixed(2).replace('.', ',')
+          : '—';
+      }
+      const distEl = document.getElementById('tripDistance');
+      if (distEl) distEl.textContent = `Viagem: ${tripDistanceKm.toFixed(2)} km`;
+      const fuelEl = document.getElementById('tripFuelUsed');
+      if (fuelEl) fuelEl.textContent = `Gasto: ${tripFuelLiters.toFixed(2)} L`;
+    }
 
     function updateTripAndThrottle(speed = null, rpm = null, mapKpa = null, ltftPercent = null, throttlePct = null) {
       if (speed !== null && speed !== undefined) lastKnownSpeed = speed;
@@ -1404,12 +1438,7 @@ Toque em "⚡ Diagnosticar" para que o Mecânico IA avalie todos os sensores do 
       }
 
       if (dashInstantConsumption && dashConsumptionUnit) {
-        const sRpm = Math.max(lastKnownRpm, 0);
-        const sMap = Math.max(lastKnownMap, 15);
-        const sLtft = isNaN(lastKnownLtft) ? 0 : lastKnownLtft;
-
-        // Consumo em L/h para SPE/4 1.4 GM
-        const consumoLh = (sRpm * sMap * 0.00034) * (1 + (sLtft / 100));
+        const consumoLh = estimateFuelFlowLh(lastKnownRpm, lastKnownMap, lastKnownLtft);
 
         let consumoKmL = 0;
         if (lastKnownSpeed < 2) {
@@ -1432,10 +1461,19 @@ Toque em "⚡ Diagnosticar" para que o Mecânico IA avalie todos os sensores do 
       }
     }
 
-    // Cronômetro do Tempo em Viagem
+    // Cronômetro do Tempo em Viagem + integração de distância/combustível
     let tripStartTimestamp = Date.now();
+    let lastTripTickMs = Date.now();
     setInterval(() => {
-      const totalSec = Math.floor((Date.now() - tripStartTimestamp) / 1000);
+      const nowMs = Date.now();
+      const dtHours = Math.max(0, nowMs - lastTripTickMs) / 3600000;
+      lastTripTickMs = nowMs;
+      if (lastKnownRpm > 0) {
+        tripDistanceKm += lastKnownSpeed * dtHours;
+        tripFuelLiters += estimateFuelFlowLh(lastKnownRpm, lastKnownMap, lastKnownLtft) * dtHours;
+      }
+      renderTripStats();
+      const totalSec = Math.floor((nowMs - tripStartTimestamp) / 1000);
       const h = String(Math.floor(totalSec / 3600)).padStart(2, '0');
       const m = String(Math.floor((totalSec % 3600) / 60)).padStart(2, '0');
       const s = String(totalSec % 60).padStart(2, '0');
@@ -1493,11 +1531,22 @@ Toque em "⚡ Diagnosticar" para que o Mecânico IA avalie todos os sensores do 
     function setTemperature(temp) {
       tempVal.textContent = temp;
       document.getElementById('aiDataTemp').textContent = temp + ' °C';
-      if (temp < 80) tempVal.style.color = '#38bdf8';
-      else if (temp <= 98) tempVal.style.color = 'var(--green)';
-      else if (temp <= 104) tempVal.style.color = 'var(--yellow)';
-      else {
+      const tempStatusEl = document.getElementById('tempStatus');
+      if (temp < 60) {
+        tempVal.style.color = '#38bdf8';
+        if (tempStatusEl) tempStatusEl.textContent = 'Aquecendo...';
+      } else if (temp < 88) {
+        tempVal.style.color = '#38bdf8';
+        if (tempStatusEl) tempStatusEl.textContent = 'Aquecendo (ideal 88-98°C)';
+      } else if (temp <= 98) {
+        tempVal.style.color = 'var(--green)';
+        if (tempStatusEl) tempStatusEl.textContent = 'Ideal: 88-98°C';
+      } else if (temp <= 104) {
+        tempVal.style.color = 'var(--yellow)';
+        if (tempStatusEl) tempStatusEl.textContent = 'Quente: acima de 98°C';
+      } else {
         tempVal.style.color = 'var(--red)';
+        if (tempStatusEl) tempStatusEl.textContent = 'Superaquecido!';
         alertBanner.classList.add('active');
       }
       if (temp <= 104) alertBanner.classList.remove('active');
@@ -1528,6 +1577,8 @@ Toque em "⚡ Diagnosticar" para que o Mecânico IA avalie todos os sensores do 
           bd.style.color = 'var(--yellow)';
         }
       }
+      const extVoltEl = document.getElementById('extSysVolt');
+      if (extVoltEl) extVoltEl.textContent = volt.toFixed(2) + ' V';
       if (volt < 12.0) {
         battStatus.textContent = 'Bateria Baixa (< 12V)';
         battStatus.style.color = 'var(--red)';
@@ -1573,17 +1624,37 @@ Toque em "⚡ Diagnosticar" para que o Mecânico IA avalie todos os sensores do 
     let timerStartTime = 0;
     let reached60 = false;
     let reached100 = false;
+    let wasStoppedForLaunch = true; // só inicia a medição a partir de 0 km/h
     const time0to60 = document.getElementById('time0to60');
     const time0to100 = document.getElementById('time0to100');
     const perfStatus = document.getElementById('perfStatus');
 
     function handlePerformanceTimer(speed) {
-      if (speed === 0 && !timerRunning) {
-        perfStatus.textContent = 'Pare o carro no sinal (0 km/h) e pise fundo!';
-        perfStatus.style.color = 'var(--yellow)';
-      } else if (speed > 1 && !timerRunning && !reached100) {
+      if (speed <= 1) {
+        wasStoppedForLaunch = true;
+        // Se parou antes de completar os 100 km/h, cancela a tentativa
+        if (timerRunning && !reached100) {
+          timerRunning = false;
+          reached60 = false;
+          time0to60.textContent = '-- s';
+          document.getElementById('status0to60').textContent = 'Aguardando largada...';
+        }
+        if (!reached100) {
+          perfStatus.textContent = 'Pronto! Acelere a partir de 0 km/h...';
+          perfStatus.style.color = 'var(--yellow)';
+        }
+        return;
+      }
+
+      if (!timerRunning && !reached100 && wasStoppedForLaunch) {
+        wasStoppedForLaunch = false;
         timerRunning = true;
         timerStartTime = performance.now();
+        reached60 = false;
+        time0to60.textContent = '-- s';
+        time0to100.textContent = '-- s';
+        document.getElementById('status0to60').textContent = 'Cronometrando...';
+        document.getElementById('status0to100').textContent = 'Cronometrando...';
         perfStatus.textContent = '⏱️ ACELERANDO! Cronometrando...';
         perfStatus.style.color = 'var(--accent)';
       }
@@ -1622,6 +1693,7 @@ Toque em "⚡ Diagnosticar" para que o Mecânico IA avalie todos os sensores do 
       timerRunning = false;
       reached60 = false;
       reached100 = false;
+      wasStoppedForLaunch = (parseFloat(speedVal.textContent) || 0) <= 1;
       time0to60.textContent = '-- s';
       time0to100.textContent = '-- s';
       document.getElementById('status0to60').textContent = 'Aguardando largada...';
@@ -1923,6 +1995,7 @@ Toque em <em>"⚙️ Provedores"</em> e cole sua chave de API (OpenRouter, Groq,
     let isConnectedBle = false;
     let isPolling = false;
     let pollingInterval = null;
+    let pollGeneration = 0;   // invalida callbacks de loops antigos (stopPolling durante await)
     let pollIndex = 0;
 
     // Fila de PIDs prioritários (Chevrolet Prisma 1.4 SPE/4 Flex Delphi E83)
@@ -2099,12 +2172,13 @@ Toque em <em>"⚙️ Provedores"</em> e cole sua chave de API (OpenRouter, Groq,
      * Atualiza os mostradores e computador de bordo com a resposta do sensor
      */
     // Dados estendidos: escreve na aba 📈 Dados (sem overlay na tela)
+    // Mapeamento PID -> card, seguindo SAE J1979 (PIDs suportados pela ECU do Prisma)
     const EXT_MAP = {
-      '0F': 'extMAF', '10': 'extMafAlt', '0E': 'extAdv', '31': 'extAdvMax',
-      '13': 'extLambda1', '15': 'extLambda2', '2E': 'extFuel', '2F': 'extPurge',
-      '30': 'extSysVolt', '32': 'extEgr', '33': 'extPress', '43': 'extRefLoad',
-      '44': 'extCmdEgr', '45': 'extErrEgr', '46': 'extAmbTemp', '47': 'extBayTemp',
-      '4A': 'extIdle', '4C': 'extMilTime'
+      '0F': 'extMAF', '10': 'extMafAlt', '0E': 'extAdv',
+      '14': 'extLambda1', '15': 'extLambda2', '2F': 'extFuel', '2E': 'extPurge',
+      '42': 'extSysVolt', '31': 'extAdvMax', '32': 'extEgr', '33': 'extPress',
+      '43': 'extRefLoad', '44': 'extCmdEgr', '45': 'extErrEgr', '46': 'extAmbTemp',
+      '47': 'extBayTemp', '4A': 'extIdle', '4C': 'extMilTime'
     };
     function setExtended(pidKey, label, value) {
       const id = EXT_MAP[pidKey];
@@ -2170,34 +2244,57 @@ Toque em <em>"⚙️ Provedores"</em> e cole sua chave de API (OpenRouter, Groq,
         case 0x14: { // Sonda Lambda 1 Tensão: A / 200 (V)
           const o2v = a / 200;
           o2VoltageText.textContent = o2v.toFixed(2) + ' V';
+          const lam1El = document.getElementById('extLambda1');
+          if (lam1El) lam1El.textContent = o2v.toFixed(2) + ' V';
           drawO2Waveform(o2v);
           break;
         }
-        // ===== PIDs ESTENDIDOS (painel flutuante + log) =====
-        case 0x01: setExtended('01','Monitoramento', 'OK='+a+' '+((b&0x80)?'MilhaJon':'')+' '+((b&0x40)?'Catalisador':'')); break;
-        case 0x02: setExtended('02','DTC congelados', a); break;
-        case 0x03: setExtended('03','Status MIL', a); break;
-        case 0x06: setExtended('06','Correção combustível', ((a*100/128)-100).toFixed(1)+'%'); break;
+        // ===== PIDs ESTENDIDOS (aba 📈 Dados + log) — fórmulas SAE J1979 =====
+        case 0x01: // Status dos monitores: A bit7=MIL, A&0x7F=nº de DTCs; B/C/D = bits de monitores
+          setExtended('01','Monitoramento',
+            `MIL ${(a & 0x80) ? 'aceso' : 'apagado'} • ${a & 0x7F} DTC(s) • monitores=` +
+            [b, c, d].map(x => x.toString(16).toUpperCase().padStart(2, '0')).join('/'));
+          break;
+        case 0x02: // DTC que congelou o frame (2 bytes no formato padrão P/C/B/U)
+          setExtended('02','DTC do freeze frame', dtcPairToCode(a, b));
+          break;
+        case 0x03: { // Status do sistema de combustível (A = sistema 1)
+          const fsNames = {
+            0: 'Inativo', 1: 'Malha aberta (motor frio)', 2: 'Malha fechada (lambda)',
+            4: 'Malha aberta (carga/desaceleração)', 8: 'Malha aberta (falha no sistema)',
+            16: 'Malha fechada (falha no feedback)'
+          };
+          setExtended('03','Status sistema combustível', fsNames[a] || `Código ${a}`);
+          break;
+        }
+        case 0x06: setExtended('06','Correção combustível (STFT)', (((a - 128) * 100) / 128).toFixed(1)+'%'); break;
         case 0x0E: setExtended('0E','Avanço ignição', ((a/2)-64).toFixed(1)+'°'); break;
-        case 0x0F: setExtended('0F','MAF', (a*0.01).toFixed(2)+' g/s'); break;
-        case 0x10: setExtended('10','MAF (alternativo)', ((a*256+b)/100).toFixed(2)+' g/s'); break;
-        case 0x13: setExtended('13','Sonda Lambda 1', ((a*100/128)-100).toFixed(1)+'% / '+a); break;
-        case 0x15: setExtended('15','Sonda Lambda 2', a/200+' V'); break;
-        case 0x1C: setExtended('1C','Padrão OBD', a.toString(16)); break;
-        case 0x1F: setExtended('1F','Tempo desde partida', a+' s'); break;
-        case 0x2E: setExtended('2E','Nível combustível', Math.round(a*100/255)+'%'); break;
-        case 0x2F: setExtended('2F','Purga evaporativa', Math.round(a*100/255)+'%'); break;
-        case 0x30: setExtended('30','Tensão do sistema', (a*256+b)/1000+' V'); break;
-        case 0x31: setExtended('31','Avanço máximo', ((a/2)-64).toFixed(1)+'°'); break;
-        case 0x32: setExtended('32','EGR', Math.round(a*100/255)+'%'); break;
-        case 0x33: setExtended('33','Pressão absoluta', a+' kPa'); break;
-        case 0x43: setExtended('43','Carga reference', Math.round(a*100/255)+'%'); break;
-        case 0x44: setExtended('44','Comando EGR', Math.round(a*100/255)+'%'); break;
-        case 0x45: setExtended('45','Erro EGR', ((a-128)*100/128).toFixed(1)+'%'); break;
-        case 0x46: setExtended('46','Temperatura ambiente', (a-40)+' °C'); break;
-        case 0x47: setExtended('47','Temp. compartimento', (a-40)+' °C'); break;
-        case 0x4A: setExtended('4A','Controle de marcha', Math.round(a*100/255)+'%'); break;
-        case 0x4C: setExtended('4C','Tempo com MIL', a+' s'); break;
+        case 0x0F: setExtended('0F','Temp. ar admissão', (a-40)+' °C'); break;
+        case 0x10: setExtended('10','MAF', ((a*256+b)/100).toFixed(2)+' g/s'); break;
+        case 0x13: setExtended('13','Sondas O2 presentes', '0x'+a.toString(16).toUpperCase().padStart(2,'0')); break;
+        case 0x15: setExtended('15','Sonda Lambda 2 (B1S2)', (a/200).toFixed(2)+' V'); break;
+        case 0x1C: setExtended('1C','Padrão OBD', '0x'+a.toString(16).toUpperCase().padStart(2,'0')); break;
+        case 0x1F: setExtended('1F','Tempo desde partida', ((a*256)+b)+' s'); break;
+        case 0x2E: setExtended('2E','Purga evaporativa', Math.round(a*100/255)+'%'); break;
+        case 0x2F: setExtended('2F','Nível de combustível', Math.round(a*100/255)+'%'); break;
+        case 0x30: setExtended('30','Aquecimentos desde apagar falhas', a); break;
+        case 0x31: setExtended('31','Distância desde apagar falhas', ((a*256)+b)+' km'); break;
+        case 0x32: {
+          let raw32 = (a * 256) + b;
+          if (raw32 > 32767) raw32 -= 65536;
+          setExtended('32','Pressão do sistema EVAP', (raw32 / 4).toFixed(1)+' Pa');
+          break;
+        }
+        case 0x33: setExtended('33','Pressão barométrica', a+' kPa'); break;
+        case 0x3C: setExtended('3C','Temp. catalisador', ((((a*256)+b)/10)-40).toFixed(1)+' °C'); break;
+        case 0x43: setExtended('43','Carga absoluta', Math.round(((a*256)+b)*100/255)+'%'); break;
+        case 0x44: setExtended('44','Razão ar/comb. comandada', 'λ '+(((a*256)+b)*2/65536).toFixed(2)); break;
+        case 0x45: setExtended('45','Posição relativa borboleta', Math.round(a*100/255)+'%'); break;
+        case 0x46: setExtended('46','Temp. ambiente', (a-40)+' °C'); break;
+        case 0x47: setExtended('47','Borboleta absoluta B', Math.round(a*100/255)+'%'); break;
+        case 0x49: setExtended('49','Pedal acelerador D', Math.round(a*100/255)+'%'); break;
+        case 0x4A: setExtended('4A','Pedal acelerador E', Math.round(a*100/255)+'%'); break;
+        case 0x4C: setExtended('4C','Atuador borboleta comandado', Math.round(a*100/255)+'%'); break;
         default:
           setExtended(pid.toString(16).padStart(2,'0'), 'PID 0x'+pid.toString(16).toUpperCase(),
                       'A='+a+' B='+b+' C='+c+' D='+d);
@@ -2225,6 +2322,54 @@ Toque em <em>"⚙️ Provedores"</em> e cole sua chave de API (OpenRouter, Groq,
     }
 
     let rxStringAccumulator = '';
+
+    /**
+     * Parser ASCII do modo ELM327 Universal (respostas do tipo "41 0C 1A F8").
+     * Acumula os pedaços BLE e processa linha por linha (terminador CR/LF).
+     */
+    function handleElm327AsciiChunk(data) {
+      try {
+        rxStringAccumulator += new TextDecoder('ascii').decode(new Uint8Array(data));
+      } catch {
+        return;
+      }
+      if (rxStringAccumulator.length > 4096) {
+        rxStringAccumulator = rxStringAccumulator.slice(-2048);
+      }
+      let cut;
+      while ((cut = rxStringAccumulator.search(/[\r\n]/)) >= 0) {
+        const line = rxStringAccumulator.slice(0, cut).trim();
+        rxStringAccumulator = rxStringAccumulator.slice(cut + 1);
+        if (!line || line === '>' || /^(SEARCHING|BUS INIT|OK|AT)/i.test(line)) continue;
+        if (/^(NO DATA|UNABLE|CAN ERROR|BUS ERROR|DATA ERROR|STOPPED)/i.test(line)) {
+          logBle(`ELM327: ${line}`);
+          continue;
+        }
+        // Remove prefixo de linha multi-quadro ("0: ", "1: ") e espaços
+        const clean = line.replace(/^[0-9A-F]:/i, '').replace(/\s+/g, '').toUpperCase();
+        if (!clean || clean.length % 2 !== 0 || !/^[0-9A-F]+$/.test(clean)) continue;
+        const bytes = (clean.match(/../g) || []).map(h => parseInt(h, 16));
+        if (bytes.length >= 4 && bytes[0] === 0x41) {
+          const pid = bytes[1];
+          const a = bytes[2] ?? 0, b = bytes[3] ?? 0, c = bytes[4] ?? 0, d = bytes[5] ?? 0;
+          logBle(`📊 ELM327 OBD2: modo=41 PID=0x${pid.toString(16).toUpperCase().padStart(2, '0')} A=0x${a.toString(16).toUpperCase().padStart(2, '0')} B=0x${b.toString(16).toUpperCase().padStart(2, '0')}`);
+          handleObdPidResponse(pid, a, b, c, d);
+        } else if (bytes[0] === 0x43) {
+          handleDtcMessage(bytes);
+        } else if (bytes[0] === 0x44) {
+          const dtcCleanEl = document.getElementById('dtcList');
+          if (dtcCleanEl) {
+            dtcCleanEl.innerHTML = `
+              <div class="dtc-row clean">
+                <div class="dtc-code" style="color: var(--green);">FALHAS APAGADAS (MODE 04)</div>
+                <div class="dtc-desc">Comando executado com sucesso na ECU GM. Luz de injeção apagada.</div>
+              </div>`;
+          }
+        } else if (bytes[0] === 0x49 && bytes[1] === 0x02) {
+          handleVinMessage(bytes);
+        }
+      }
+    }
 
     // ------------------------------------------------------------------
     // Parser de RESPOSTAS do AD10 (Dongle -> App)
@@ -2256,6 +2401,11 @@ Toque em <em>"⚙️ Provedores"</em> e cole sua chave de API (OpenRouter, Groq,
       const prefix = sourceChar ? `[${sourceChar.slice(-4)}] ` : '';
       if (lastHexEl) lastHexEl.textContent = prefix + hexArr.slice(0, 8).join(' ');
       logBle(`RX ${prefix}${hexArr.join(' ')}`);
+
+      if (currentObdMode === 'ELM327') {
+        handleElm327AsciiChunk(data);
+        return;
+      }
 
       for (const b of data) {
         if (ad10RxState === 0) {
@@ -2373,10 +2523,110 @@ Toque em <em>"⚙️ Provedores"</em> e cole sua chave de API (OpenRouter, Groq,
       logBle(`ℹ️ 0x6001 resposta: [${hexDump(payload)}]`);
     }
 
+    // Reassembler ISO-TP (ISO 15765-2) para os quadros CAN recebidos do AD10.
+    // Payload 0x600A confirmado em 3893/3893 quadros do log oficial:
+    //   [0B][08][07 E8][8 bytes CAN] — os 8 últimos bytes são o quadro CAN (ISO-TP).
+    // Cobre Single Frame (PIDs 01), First/Consecutive Frame (VIN modo 09 e lista de DTCs modo 03).
+    let isotpTpState = { active: false, expected: 0, nextSeq: 1, bytes: [] };
+
+    function dtcPairToCode(b1, b2) {
+      const typePrefix = ['P', 'C', 'B', 'U'][(b1 >> 6) & 0x03];
+      const digit1 = (b1 >> 4) & 0x03;
+      const digit2 = b1 & 0x0F;
+      return `${typePrefix}${digit1}${digit2}${b2.toString(16).padStart(2, '0')}`.toUpperCase();
+    }
+
+    function handleDtcMessage(msg) {
+      // Resposta modo 03: [0x43][quantidade de DTCs][DTC hi][DTC lo]...
+      const count = (msg[1] ?? 0) & 0x7F;
+      const pairs = new Uint8Array(msg.slice(2, 2 + count * 2));
+      renderDtcResults(pairs, count);
+    }
+
+    function handleVinMessage(msg) {
+      // Resposta modo 09 PID 02: [0x49][0x02][0x01][17 caracteres do VIN]
+      const chars = msg.slice(3).filter(b => b >= 0x20 && b <= 0x7E);
+      const vin = String.fromCharCode(...chars).trim();
+      if (vin.length < 11) return; // fragmento insuficiente
+      const el = document.getElementById('vehVin');
+      if (el) el.textContent = vin.slice(0, 17);
+      logBle(`🚗 VIN lido da ECU (${Math.min(vin.length, 17)} chars): ${vin.slice(0, 17)}`);
+    }
+
+    function handleIsoTpCanData(payload) {
+      // Layout esperado: 12 bytes [len][DLC=08][CAN ID 2 bytes][8 bytes de dados CAN]
+      if (payload.length < 12 || payload[1] !== 0x08) return false;
+      const data = payload.slice(-8);
+      const pci = data[0];
+      let msg = null;
+
+      if (pci >= 0x01 && pci <= 0x07) {
+        // Single Frame: PCI = quantidade de bytes de dados que seguem
+        msg = Array.from(data.slice(1, 1 + pci));
+      } else if ((pci & 0xF0) === 0x10) {
+        // First Frame: tamanho total de 12 bits em [pci&0F][data1]
+        const total = ((pci & 0x0F) << 8) | data[1];
+        if (total < 1) return true;
+        isotpTpState = { active: true, expected: total, nextSeq: 1, bytes: Array.from(data.slice(2)) };
+        if (isotpTpState.bytes.length >= total) {
+          msg = isotpTpState.bytes.slice(0, total);
+          isotpTpState.active = false;
+        }
+      } else if ((pci & 0xF0) === 0x20) {
+        // Consecutive Frame: sequência em pci&0F, dados em data[1..7]
+        if (!isotpTpState.active) return true;
+        if ((pci & 0x0F) !== (isotpTpState.nextSeq & 0x0F)) {
+          isotpTpState.active = false;
+          logBle('⚠️ ISO-TP: frame consecutivo fora de ordem — mensagem descartada');
+          return true;
+        }
+        for (let i = 1; i < data.length && isotpTpState.bytes.length < isotpTpState.expected; i++) {
+          isotpTpState.bytes.push(data[i]);
+        }
+        isotpTpState.nextSeq = (isotpTpState.nextSeq + 1) & 0x0F;
+        if (isotpTpState.bytes.length >= isotpTpState.expected) {
+          msg = isotpTpState.bytes.slice(0, isotpTpState.expected);
+          isotpTpState.active = false;
+        }
+      } else {
+        return true; // Flow control / outros: nada a decodificar
+      }
+
+      if (!msg || msg.length === 0) return true;
+
+      if (msg[0] === 0x41) {
+        const pid = msg[1] ?? 0;
+        const a = msg[2] ?? 0;
+        const b = msg[3] ?? 0;
+        const c = msg[4] ?? 0;
+        const d = msg[5] ?? 0;
+        logBle(`📊 Resposta OBD2: modo=41 PID=0x${pid.toString(16).toUpperCase().padStart(2, '0')} A=0x${a.toString(16).toUpperCase().padStart(2, '0')} B=0x${b.toString(16).toUpperCase().padStart(2, '0')} C=0x${c.toString(16).toUpperCase().padStart(2, '0')} D=0x${d.toString(16).toUpperCase().padStart(2, '0')}`);
+        handleObdPidResponse(pid, a, b, c, d);
+      } else if (msg[0] === 0x43) {
+        handleDtcMessage(msg);
+      } else if (msg[0] === 0x44) {
+        const dtcCleanEl = document.getElementById('dtcList');
+        if (dtcCleanEl) {
+          dtcCleanEl.innerHTML = `
+            <div class="dtc-row clean">
+              <div class="dtc-code" style="color: var(--green);">FALHAS APAGADAS (MODE 04)</div>
+              <div class="dtc-desc">Comando executado com sucesso na ECU GM. Luz de injeção apagada.</div>
+            </div>`;
+        }
+      } else if (msg[0] === 0x49 && msg[1] === 0x02) {
+        handleVinMessage(msg);
+      } else if (msg[0] === 0x7F) {
+        const errSid = msg[1] ?? 0;
+        const nrc = msg[2] ?? 0;
+        logBle(`⚠️ ECU respondeu negativo (7F) ao modo 0x${errSid.toString(16).toUpperCase().padStart(2, '0')} — NRC=0x${nrc.toString(16).toUpperCase()}`);
+      }
+      return true;
+    }
+
     /**
      * Notificação 0x600A: frame CAN recebida da ECU.
-     * O layout exato varia; por isso procuramos o ID CAN (0x7E0/0x7E8) e/ou
-     * o byte de modo OBD (0x41) dentro do payload.
+     * Caminho principal: decodifica o quadro ISO-TP de 8 bytes do AD10.
+     * Fallback: varredura simples por 0x41/0x43/0x44 caso o layout mude.
      */
     function handleAd10CanFrame(payload) {
       if (!payload.length) return;
@@ -2390,10 +2640,9 @@ Toque em <em>"⚙️ Provedores"</em> e cole sua chave de API (OpenRouter, Groq,
         }
       }
 
-      // Localiza a resposta OBD2 dentro do payload.
-      // Padrão ISO-TP Single Frame: [len][0x41][PID][A][B]…
-      // O byte "len" pode vir antes ou depois de um byte de DLC, por isso
-      // procuramos o padrão pelo comprimento declarado.
+      if (handleIsoTpCanData(payload)) return;
+
+      // Fallback: payload fora do layout padrão [len][08][ID][8 bytes]
       let idx = -1;
       for (let j = 1; j < payload.length; j++) {
         const declared = payload[j - 1];
@@ -2401,7 +2650,6 @@ Toque em <em>"⚙️ Provedores"</em> e cole sua chave de API (OpenRouter, Groq,
             (payload.length - j) >= declared) { idx = j; break; }
       }
       if (idx < 0) {
-        // Fallback: qualquer byte de modo 0x41 (sem validação de comprimento)
         for (let j = 0; j < payload.length; j++) {
           if (payload[j] === 0x41) { idx = j; break; }
         }
@@ -2413,15 +2661,16 @@ Toque em <em>"⚙️ Provedores"</em> e cole sua chave de API (OpenRouter, Groq,
         const b = payload[idx + 3] ?? 0;
         const c = payload[idx + 4] ?? 0;
         const d = payload[idx + 5] ?? 0;
-        logBle(`📊 Resposta OBD2: modo=41 PID=0x${pid.toString(16).toUpperCase().padStart(2, '0')} A=0x${a.toString(16).toUpperCase().padStart(2, '0')} B=0x${b.toString(16).toUpperCase().padStart(2, '0')} C=0x${c.toString(16).toUpperCase().padStart(2, '0')} D=0x${d.toString(16).toUpperCase().padStart(2, '0')}`);
+        logBle(`📊 Resposta OBD2 (fallback): modo=41 PID=0x${pid.toString(16).toUpperCase().padStart(2, '0')} A=0x${a.toString(16).toUpperCase().padStart(2, '0')} B=0x${b.toString(16).toUpperCase().padStart(2, '0')}`);
         handleObdPidResponse(pid, a, b, c, d);
         return;
       }
 
-      // Modo 03 (DTCs) / Modo 04 (limpeza)
-      for (let j = 0; j < payload.length; j++) {
+      // Modo 03 (DTCs) / Modo 04 (limpeza) — fallback: pula o byte de contagem
+      for (let j = 0; j < payload.length - 1; j++) {
         if (payload[j] === 0x43) {
-          renderDtcResults(new Uint8Array(payload.slice(j + 1)));
+          const count = payload[j + 1] & 0x7F;
+          renderDtcResults(new Uint8Array(payload.slice(j + 2, j + 2 + count * 2)), count);
           break;
         }
         if (payload[j] === 0x44) {
@@ -2436,27 +2685,9 @@ Toque em <em>"⚙️ Provedores"</em> e cole sua chave de API (OpenRouter, Groq,
           break;
         }
       }
-
-      // === VIN (Modo 09 PID 02) — resposta multi-frame ISO-TP ===
-      // Ex: [.. 0B 08 07 E8 10 14 49 02 01 39 42 47 F6] + [.. 21 ...]
-      for (let j = 0; j < payload.length - 3; j++) {
-        if (payload[j] === 0x49 && payload[j+1] === 0x02) {
-          // 49 02 01 <caracteres...>  (01 = numero de linhas do VIN)
-          const vinBytes = [];
-          for (let k = j + 3; k < payload.length; k++) {
-            if (payload[k] >= 0x20 && payload[k] <= 0x7E) vinBytes.push(payload[k]);
-          }
-          if (vinBytes.length) {
-            const vin = String.fromCharCode(...vinBytes);
-            const el = document.getElementById('vehVin');
-            if (el) el.textContent = vin.slice(0, 17);
-            logBle(`🚗 VIN lido da ECU: ${vin}`);
-          }
-        }
-      }
     }
 
-    function renderDtcResults(bytes) {
+    function renderDtcResults(bytes, declaredCount = null) {
       const dtcContainer = document.getElementById('dtcList');
       dtcContainer.innerHTML = '';
       const codes = [];
@@ -2464,17 +2695,15 @@ Toque em <em>"⚙️ Provedores"</em> e cole sua chave de API (OpenRouter, Groq,
       for (let j = 0; j < bytes.length - 1; j += 2) {
         const b1 = bytes[j];
         const b2 = bytes[j + 1];
-        // 0xAA e 0x00 sao PADDING ISO-TP, nao codigos de falha
+        // 0xAA, 0xFF e 0x0000 sao PADDING ISO-TP, nao codigos de falha
         if (b1 === 0 && b2 === 0) continue;
         if (b1 === 0xAA || b2 === 0xAA) continue;
         if (b1 === 0xFF || b2 === 0xFF) continue;
+        codes.push(dtcPairToCode(b1, b2));
+      }
 
-        const typePrefix = ['P', 'C', 'B', 'U'][(b1 >> 6) & 0x03];
-        const digit1 = (b1 >> 4) & 0x03;
-        const digit2 = b1 & 0x0f;
-        const hexRest = b2.toString(16).padStart(2, '0');
-        const code = `${typePrefix}${digit1}${digit2}${hexRest}`.toUpperCase();
-        codes.push(code);
+      if (typeof declaredCount === 'number' && declaredCount >= 0 && codes.length > declaredCount) {
+        codes.length = declaredCount;
       }
 
       if (codes.length === 0) {
@@ -2574,7 +2803,8 @@ Toque em <em>"⚙️ Provedores"</em> e cole sua chave de API (OpenRouter, Groq,
                 await BleClient.writeWithoutResponse(currentDeviceId, AD10_NUS.SERVICE, charUuid, dataView);
                 lastWriteInfo = 'WriteNoResp OK (0004)'; ad10TxFailStreak = 0;
               } catch (eWriteCmd) {
-                lastWriteInfo = `Erro TX 0004: ${eWriteReq.message || eWriteCmd.message}`;
+                ad10TxFailStreak++;
+                lastWriteInfo = `Erro TX 0004 (${ad10TxFailStreak}x): ${eWriteReq.message || eWriteCmd.message}`;
                 logBle(lastWriteInfo);
               }
             }
@@ -2585,18 +2815,31 @@ Toque em <em>"⚙️ Provedores"</em> e cole sua chave de API (OpenRouter, Groq,
         if (bleTx) {
           for (let i = 0; i < frameBytes.length; i += 20) {
             const chunk = frameBytes.slice(i, i + 20);
-            try {
-              if (bleTx.writeValue) {
-                await bleTx.writeValue(chunk);
-              } else if (bleTx.writeValueWithoutResponse) {
-                await bleTx.writeValueWithoutResponse(chunk);
-              }
-            } catch {
-              try { await bleTx.writeValueWithoutResponse(chunk); } catch {}
+            let ok = false;
+            if (bleTx.writeValue) {
+              try { await bleTx.writeValue(chunk); ok = true; } catch {}
+            }
+            if (!ok) {
+              try { await bleTx.writeValueWithoutResponse(chunk); ok = true; } catch {}
+            }
+            if (ok) {
+              ad10TxFailStreak = 0;
+              lastWriteInfo = 'WebBLE write OK';
+            } else {
+              ad10TxFailStreak++;
+              lastWriteInfo = `Erro TX WebBLE (${ad10TxFailStreak}x)`;
+              logBle(lastWriteInfo);
             }
           }
+          return;
         }
+
+        // Nem canal nativo nem WebBLE disponível: conta como falha de TX
+        ad10TxFailStreak++;
+        lastWriteInfo = `Sem canal TX disponível (${ad10TxFailStreak}x)`;
+        logBle(lastWriteInfo);
       } catch (err) {
+        ad10TxFailStreak++;
         logBle(`Erro sendCanFrame: ${err.message || err}`);
       }
     }
@@ -2967,13 +3210,14 @@ Toque em <em>"⚙️ Provedores"</em> e cole sua chave de API (OpenRouter, Groq,
       // Cancela qualquer loop anterior antes de iniciar (evita duplicatas na reconexao)
       stopPolling();
       isPolling = true;
+      const myGen = pollGeneration;
       pollIndex = 0;
       const enc = new TextEncoder();
 
       const initFn = (currentObdMode === 'AD10') ? initAd10Device : initElm327Device;
 
       initFn().then(() => {
-        if (!isConnectedBle) return;
+        if (!isPolling || !isConnectedBle || myGen !== pollGeneration) return;
 
         let warningShown = false;
         let tick = 0;
@@ -2994,7 +3238,22 @@ Toque em <em>"⚙️ Provedores"</em> e cole sua chave de API (OpenRouter, Groq,
         ];
 
         async function pollStep() {
-          if (!isPolling || !isConnectedBle) return;
+          if (!isPolling || !isConnectedBle || myGen !== pollGeneration) return;
+
+          // Proteção contra canal TX ausente/quebrado (3 falhas seguidas de escrita)
+          if (ad10TxFailStreak >= 3) {
+            stopPolling();
+            logBle(`✖ ${ad10TxFailStreak} falhas seguidas de TX — polling interrompido (canal 0004 indisponível).`);
+            const statusEl = document.getElementById('telemetryCanStatus');
+            if (statusEl) { statusEl.textContent = 'TX falhou'; statusEl.style.color = 'var(--red)'; }
+            showToast(
+              '⚠️ Canal TX BLE indisponível',
+              '3 falhas seguidas ao enviar ao AD10 (canal 0004). Tire o dongle por 10s, desligue/ligue o Bluetooth e reconecte.',
+              'error',
+              9000
+            );
+            return;
+          }
 
           // Sugestão amigável se o dongle não responder nada
           if (rxCount === 0 && txCount >= 20 && !warningShown) {
@@ -3057,6 +3316,9 @@ Toque em <em>"⚙️ Provedores"</em> e cole sua chave de API (OpenRouter, Groq,
             logBle(`Erro no poll: ${ePoll.message || ePoll}`);
           }
 
+          // Se stopPolling() foi chamado durante o await acima, NÃO reagenda o loop
+          if (!isPolling || !isConnectedBle || myGen !== pollGeneration) return;
+
           // Delay curto para telemetria fluida (app oficial faz ~90ms)
           const delay = (rxCount > 0) ? 90 : 150;
           pollingInterval = setTimeout(pollStep, delay);
@@ -3068,6 +3330,7 @@ Toque em <em>"⚙️ Provedores"</em> e cole sua chave de API (OpenRouter, Groq,
 
     function stopPolling() {
       isPolling = false;
+      pollGeneration++;
       if (pollingInterval) {
         clearTimeout(pollingInterval);
         clearInterval(pollingInterval);
@@ -3161,7 +3424,7 @@ Toque em <em>"⚙️ Provedores"</em> e cole sua chave de API (OpenRouter, Groq,
       const can = document.getElementById('telemetryCanStatus')?.textContent || '--';
       const recentLogs = bleLogs.slice(-10).join('<br>');
       const msg = `
-        <strong>Versão do App:</strong> v1.6.10 (Build 25/12 — PIDs do painel no polling contínuo)<br>
+        <strong>Versão do App:</strong> v1.6.11 (Build 25/12 — consumo, VIN, DTC, ISO-TP e proteção TX)<br>
         <strong>Modo OBD Ativo:</strong> ${currentObdMode === 'AD10' ? '⚡ AD10 Nativo (binário 0xAA, cmd BIG-ENDIAN)' : '🔌 ELM327 Universal (AT ASCII)'}<br>
         <strong>Dispositivo:</strong> ${dev}<br>
         <strong>CAN Status:</strong> ${can}<br>
