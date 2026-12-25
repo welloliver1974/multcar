@@ -1,4 +1,4 @@
-const CACHE_NAME = 'multcar-pro-v1.1';
+const CACHE_NAME = 'multcar-pro-v1.6.12';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',

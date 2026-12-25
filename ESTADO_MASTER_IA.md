@@ -386,3 +386,34 @@ MAF alternativo. `setExtended()` atualiza os cards via `EXT_MAP` (PID → id do 
 - **APK:** `Multcar_Pro_v1.6.11.apk`. Validado com `node tools/validate_js.js` e build Gradle OK.
 - **Pendente / não testado no carro:** VIN completo, consumo real (marcha lenta/estrada), DTC real,
   proteção TX e modo ELM327 (experimental; VIN multi-frame no ELM não é remontado).
+
+---
+
+## 13. 🔧 v1.6.12 (25/12/2026) — revisão pós-v1.6.11: reconexão manual, viagem, troca de modo, PWA
+
+- **Desconexão manual reconectava sozinha:** `disconnectBle()` chamava `onBleDisconnected()` com
+  `autoReconnect` padrão `true`; o callback de disconnect do Android/Web Bluetooth (disparado pelo
+  próprio `disconnect`) também podia agendar reconexão e o guard de 1,5 s engolia a chamada manual.
+  Corrigido com `ad10SuppressAutoReconnect`, cancelamento do timer (`cancelAd10AutoReconnect`),
+  sessão de reconexão (`ad10ReconnectSession`), guarda de queda durante o setup e helper único
+  `onUnexpectedBleDisconnect()`. Caminhos de erro/cancelamento/timeout da conexão também usam
+  `onBleDisconnected(false)`.
+- **Viagem acumulava com telemetria velha:** a integração de distância/combustível rodava sempre que
+  `lastKnownRpm > 0`, mesmo desconectado/parado (valores congelados). Agora só integra com sessão
+  ativa (`isConnectedBle || isSimulating`) e telemetria fresca (< 5 s, `lastTelemetryMs`).
+- **Troca de modo AD10/ELM327:** `toggleObdMode()` chamava `init*Device()` sem parar o loop antigo
+  (dois loops/handshake concorrente). Agora chama `startPolling()` (que para o loop via geração e
+  refaz o handshake) e zera `ad10TxFailStreak`.
+- **Simulação com dongle conectado:** `toggleBleConnection()` não era aguardado; o `disconnectBle`
+  terminava depois e sobrescrevia a UI da simulação. Handler do botão virou async + `await`.
+- **Bateria honesta com motor ligado:** 12,4–12,8 V só é "bateria em repouso normal" com RPM baixo;
+  com motor em marcha vira aviso de alternador/faixa. `battStatus` não diz mais "Motor Desligado"
+  quando o motor está rodando.
+- **0–100:** ao abortar (parar antes dos 100), também reseta `time0to100`/`status0to100`.
+- **Service Worker (PWA):** cache estava fixo em `multcar-pro-v1.1`; subiu para `multcar-pro-v1.6.12`
+  em `multcar-app/www/sw.js` e no espelho `sw.js` (limpa cache antigo na ativação).
+- **Arquivos:** `multcar-app/www/index.html` (+ espelhos `index.html`, `preview-dashboard.html`),
+  `multcar-app/www/sw.js` (+ espelho `sw.js`).
+- **APK:** `Multcar_Pro_v1.6.12.apk`. Validado com `node tools/validate_js.js` e build Gradle OK.
+- **Pendente / não testado no carro:** os mesmos da v1.6.11 + desconexão manual sem reconectar,
+  reconexão automática após queda, troca AD10↔ELM327 e simulação com dongle conectado.

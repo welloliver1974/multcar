@@ -815,7 +815,7 @@
     <div class="brand">
       <h1>🏎️ MULTCAR</h1>
       <span class="badge">Prisma 1.4</span>
-      <span class="badge version-badge" id="appVersionBadge" title="Multcar Pro v1.6.11 — consumo, VIN, DTC, ISO-TP e proteção TX">v1.6.11 • 25/12</span>
+      <span class="badge version-badge" id="appVersionBadge" title="Multcar Pro v1.6.12 — revisão geral: consumo, VIN, DTC, ISO-TP, reconexão e viagem">v1.6.12 • 25/12</span>
     </div>
     <div class="header-actions">
       <div class="status-badge">
@@ -1391,6 +1391,7 @@ Toque em "⚡ Diagnosticar" para que o Mecânico IA avalie todos os sensores do 
     let lastKnownThrottle = 0;
     let tripDistanceKm = 0;
     let tripFuelLiters = 0;
+    let lastTelemetryMs = 0; // última resposta real/simulada recebida (evita integrar dado velho)
 
     /**
      * Estimativa Speed-Density de vazão de combustível (L/h) para o SPE/4 1.4 Flex.
@@ -1425,6 +1426,7 @@ Toque em "⚡ Diagnosticar" para que o Mecânico IA avalie todos os sensores do 
     }
 
     function updateTripAndThrottle(speed = null, rpm = null, mapKpa = null, ltftPercent = null, throttlePct = null) {
+      lastTelemetryMs = Date.now();
       if (speed !== null && speed !== undefined) lastKnownSpeed = speed;
       if (rpm !== null && rpm !== undefined) lastKnownRpm = rpm;
       if (mapKpa !== null && mapKpa !== undefined) lastKnownMap = mapKpa;
@@ -1468,7 +1470,9 @@ Toque em "⚡ Diagnosticar" para que o Mecânico IA avalie todos os sensores do 
       const nowMs = Date.now();
       const dtHours = Math.max(0, nowMs - lastTripTickMs) / 3600000;
       lastTripTickMs = nowMs;
-      if (lastKnownRpm > 0) {
+      // Só integra com telemetria fresca e sessão ativa (desconectado/parado não acumula viagem)
+      const telemetryFresh = (nowMs - lastTelemetryMs) < 5000;
+      if ((isConnectedBle || isSimulating) && telemetryFresh && lastKnownRpm > 0) {
         tripDistanceKm += lastKnownSpeed * dtHours;
         tripFuelLiters += estimateFuelFlowLh(lastKnownRpm, lastKnownMap, lastKnownLtft) * dtHours;
       }
@@ -1555,25 +1559,33 @@ Toque em "⚡ Diagnosticar" para que o Mecânico IA avalie todos os sensores do 
     function setVoltage(volt) {
       voltVal.textContent = volt.toFixed(2);
       document.getElementById('aiDataVolt').textContent = volt.toFixed(2) + ' V';
+      const engineRunning = lastKnownRpm >= 400;
       // Aba Bateria: tensao real (PID 0x42 = tensao do modulo/ECU)
       const rv = document.getElementById('restVoltage');
       const bd = document.getElementById('batteryDiagnostic');
       if (rv) {
         rv.textContent = volt.toFixed(2) + ' V';
-        rv.style.color = (volt >= 12.4 && volt <= 14.9) ? 'var(--green)' : 'var(--yellow)';
+        const restOk = volt >= 12.4 && volt <= 12.8 && !engineRunning;
+        const chargingOk = volt >= 13.5 && volt <= 14.8;
+        rv.style.color = (restOk || chargingOk) ? 'var(--green)' : (volt < 12.0 ? 'var(--red)' : 'var(--yellow)');
       }
       if (bd) {
         if (volt >= 13.5 && volt <= 14.8) {
           bd.textContent = '✅ Alternador carregando normalmente (' + volt.toFixed(2) + ' V).';
           bd.style.color = 'var(--green)';
         } else if (volt >= 12.4 && volt <= 12.8) {
-          bd.textContent = '✅ Bateria em repouso, tensão normal (' + volt.toFixed(2) + ' V).';
-          bd.style.color = 'var(--green)';
+          if (engineRunning) {
+            bd.textContent = '⚠️ Tensão ' + volt.toFixed(2) + ' V com motor em marcha — abaixo do esperado para o alternador (verifique carga/correia).';
+            bd.style.color = 'var(--yellow)';
+          } else {
+            bd.textContent = '✅ Bateria em repouso, tensão normal (' + volt.toFixed(2) + ' V).';
+            bd.style.color = 'var(--green)';
+          }
         } else if (volt < 12.0) {
           bd.textContent = '⚠️ Bateria baixa (' + volt.toFixed(2) + ' V) — verificar carga.';
           bd.style.color = 'var(--red)';
         } else {
-          bd.textContent = 'ℹ️ Tensão: ' + volt.toFixed(2) + ' V (motor em operação).';
+          bd.textContent = 'ℹ️ Tensão: ' + volt.toFixed(2) + ' V — fora das faixas típicas (repouso 12,4–12,8 V / motor 13,5–14,8 V).';
           bd.style.color = 'var(--yellow)';
         }
       }
@@ -1585,6 +1597,9 @@ Toque em "⚡ Diagnosticar" para que o Mecânico IA avalie todos os sensores do 
       } else if (volt >= 13.5 && volt <= 14.8) {
         battStatus.textContent = 'Alternador OK';
         battStatus.style.color = 'var(--green)';
+      } else if (engineRunning) {
+        battStatus.textContent = 'Verificar tensão';
+        battStatus.style.color = 'var(--yellow)';
       } else {
         battStatus.textContent = 'Motor Desligado';
         battStatus.style.color = 'var(--text-dim)';
@@ -1637,7 +1652,9 @@ Toque em "⚡ Diagnosticar" para que o Mecânico IA avalie todos os sensores do 
           timerRunning = false;
           reached60 = false;
           time0to60.textContent = '-- s';
+          time0to100.textContent = '-- s';
           document.getElementById('status0to60').textContent = 'Aguardando largada...';
+          document.getElementById('status0to100').textContent = 'Aguardando largada...';
         }
         if (!reached100) {
           perfStatus.textContent = 'Pronto! Acelere a partir de 0 km/h...';
@@ -2764,10 +2781,11 @@ Toque em <em>"⚙️ Provedores"</em> e cole sua chave de API (OpenRouter, Groq,
       if (isConnectedBle) {
         if (currentObdMode === 'AD10') {
           ad10SkipCanScan = false;   // troca manual de modo = nova sessão
-          await initAd10Device();
-        } else {
-          await initElm327Device();
         }
+        ad10TxFailStreak = 0;        // nova sessão de TX (destrava proteção se tinha parado)
+        // startPolling() já chama stopPolling() (invalida o loop antigo) e faz o
+        // handshake do modo novo antes de retomar — evita dois loops concorrentes.
+        startPolling();
       }
     }
 
@@ -3340,9 +3358,21 @@ Toque em <em>"⚙️ Provedores"</em> e cole sua chave de API (OpenRouter, Groq,
 
     let ad10ReconnectTimer = null;
     let ad10ReconnectTries = 0;
+    let ad10ReconnectInFlight = false;
+    let ad10ReconnectSession = 0;
+    let ad10SuppressAutoReconnect = false; // desconexão manual em andamento
+
+    function cancelAd10AutoReconnect() {
+      ad10ReconnectSession++;
+      if (ad10ReconnectTimer) { clearTimeout(ad10ReconnectTimer); ad10ReconnectTimer = null; }
+      ad10ReconnectTries = 0;
+      ad10ReconnectInFlight = false;
+    }
 
     let ad10DisconnectGuard = false; // evita processar a MESMA desconexao 2x
-    function onBleDisconnected() {
+    function onBleDisconnected(autoReconnect = true) {
+      // Desconexão manual NUNCA pode agendar reconexão automática
+      if (ad10SuppressAutoReconnect) autoReconnect = false;
       // ⚠️ O callback de disconnect do Capacitor e o nosso podem disparar
       //    quase simultaneamente -> guard de reentrancia (2 notificações,
       //    2 handshakes, 2 loops de polling = write timeout)
@@ -3352,34 +3382,95 @@ Toque em <em>"⚙️ Provedores"</em> e cole sua chave de API (OpenRouter, Groq,
       console.warn('[BLE] Dispositivo desconectado');
       logBle(`⟪⟪⟪ BLE DESCONECTOU ⟫⟫⟫ — último quadro TX: ${lastTxFrame}`);
       if (currentDeviceId) { ad10ReconnectMac = currentDeviceId; }
-      // reconecta sozinho (o dongle reinicia ao rodar o can_scan)
-      if (isConnectedBle || ad10ReconnectTimer) { /* nada */ }
-      if (!ad10ReconnectTimer && (currentDeviceId || ad10ReconnectMac)) {
-        ad10ReconnectTries = 0;
-        const tryReconnect = async () => {
-          ad10ReconnectTries++;
-          if (ad10ReconnectTries > 6) { ad10ReconnectTimer = null; logBle('✖ Reconexão automática falhou.'); return; }
-          await new Promise(r => setTimeout(r, 3000));
-          try {
-            if (!isConnectedBle && window.capacitorCommunityBluetoothLe) {
-              const BC = window.capacitorCommunityBluetoothLe.BleClient;
-              const mac = currentDeviceId || ad10ReconnectMac;
-              await BC.connect(mac, () => { });
-              await setupBleGattAndListeners(mac);
-              isConnectedBle = true;
-              logBle('✔ Reconectado ao AD10 — retomando telemetria…');
-              // ⚠️ NÃO chamar initAd10Device() aqui: startPolling() já faz o handshake.
-              //    Chamar os dois causava handshake duplo -> 2 loops -> write timeout.
-              connDot.className = 'dot connected';
-              connText.textContent = 'AD10 OK';
-              btnConnectBle.textContent = '🔌 Desconectar';
-              btnConnectBle.classList.add('btn-secondary');
-              startPolling();
-              ad10ReconnectTimer = null;
-            }
-          } catch (e) { logBle(`↻ Reconectando… (${ad10ReconnectTries}/6)`); }
+
+      // Reconexão automática só em queda inesperada (NUNCA em desconexão manual)
+      if (!autoReconnect) {
+        cancelAd10AutoReconnect();
+      } else if (!ad10ReconnectTimer && !ad10ReconnectInFlight &&
+                 (currentDeviceId || ad10ReconnectMac) && currentObdMode === 'AD10') {
+        const mac = ad10ReconnectMac || currentDeviceId;
+        const mySession = ++ad10ReconnectSession;
+        let triesCycle = 0;
+        let droppedDuringReconnect = false;
+        const scheduleNext = (delay) => {
+          if (ad10ReconnectTimer) clearTimeout(ad10ReconnectTimer);
+          ad10ReconnectTimer = setTimeout(tryReconnect, delay);
         };
-        ad10ReconnectTimer = setTimeout(tryReconnect, 3000);
+        const tryReconnect = async () => {
+          ad10ReconnectTimer = null;
+          if (mySession !== ad10ReconnectSession) return;
+          if (isConnectedBle) { ad10ReconnectInFlight = false; return; }
+          triesCycle++;
+          ad10ReconnectTries = triesCycle;
+          if (triesCycle > 6) {
+            ad10ReconnectInFlight = false;
+            ad10ReconnectTries = 0;
+            logBle('✖ Reconexão automática falhou após 6 tentativas.');
+            showToast('⚠️ Reconexão automática falhou', 'O AD10 não reconectou sozinho após 6 tentativas. Toque em <strong>Conectar</strong> para tentar novamente.', 'warning', 7000);
+            return;
+          }
+          ad10ReconnectInFlight = true;
+          droppedDuringReconnect = false;
+          try {
+            if (!window.capacitorCommunityBluetoothLe) throw new Error('BLE nativo indisponível');
+            const BC = window.capacitorCommunityBluetoothLe.BleClient;
+            logBle(`↻ Tentativa de reconexão ${triesCycle}/6 (${mac})…`);
+            await BC.connect(mac, () => {
+              // Queda durante o próprio setup é tratada pelo fluxo/catch abaixo
+              if (ad10ReconnectInFlight) {
+                droppedDuringReconnect = true;
+                logBle('⟂ Queda durante reconexão — aguardando tratamento');
+                return;
+              }
+              onUnexpectedBleDisconnect();
+            });
+            if (droppedDuringReconnect) throw new Error('Conexão caiu durante a reconexão');
+            // Usuário desconectou manualmente durante o await: desfaz a conexão
+            if (mySession !== ad10ReconnectSession || ad10SuppressAutoReconnect) {
+              ad10ReconnectInFlight = false;
+              try { await BC.disconnect(mac); } catch {}
+              return;
+            }
+            await setupBleGattAndListeners(mac);
+            if (droppedDuringReconnect) throw new Error('Conexão caiu durante a reconfiguração BLE');
+            if (mySession !== ad10ReconnectSession || ad10SuppressAutoReconnect) {
+              ad10ReconnectInFlight = false;
+              try { await BC.disconnect(mac); } catch {}
+              return;
+            }
+            // ⚠️ Restaura o contexto nativo: sem isso sendCanFrame não usa o canal 0004
+            //    (isNativeBle=false/currentDeviceId=null) e o polling para na proteção TX.
+            currentDeviceId = mac;
+            ad10ReconnectMac = mac;
+            isNativeBle = true;
+            isConnectedBle = true;
+            ad10ReconnectInFlight = false;
+            ad10ReconnectTries = 0;
+            logBle('✔ Reconectado ao AD10 — retomando telemetria…');
+            connDot.className = 'dot connected';
+            connText.textContent = 'AD10 OK';
+            btnConnectBle.textContent = '🔌 Desconectar';
+            btnConnectBle.classList.add('btn-secondary');
+            // ⚠️ NÃO chamar initAd10Device() aqui: startPolling() já faz o handshake.
+            //    Chamar os dois causava handshake duplo -> 2 loops -> write timeout.
+            startPolling();
+          } catch (e) {
+            ad10ReconnectInFlight = false;
+            logBle(`↻ Falha na reconexão ${triesCycle}/6: ${e.message || e}`);
+            if (mySession !== ad10ReconnectSession) return;
+            if (!isConnectedBle) {
+              if (triesCycle < 6) {
+                scheduleNext(3000);
+              } else {
+                ad10ReconnectTries = 0;
+                logBle('✖ Reconexão automática falhou após 6 tentativas.');
+                showToast('⚠️ Reconexão automática falhou', 'O AD10 não reconectou sozinho após 6 tentativas. Toque em <strong>Conectar</strong> para tentar novamente.', 'warning', 7000);
+              }
+            }
+          }
+        };
+        ad10ReconnectInFlight = true; // reserva o ciclo já durante o primeiro atraso
+        scheduleNext(3000);
       }
       isConnectedBle = false;
       isNativeBle = false;
@@ -3401,7 +3492,20 @@ Toque em <em>"⚙️ Provedores"</em> e cole sua chave de API (OpenRouter, Groq,
       logBle('Dispositivo desconectado.');
     }
 
+    // Callback único para quedas inesperadas (nativo, Web Bluetooth ou reconexão):
+    // em desconexão manual (suppress) apenas limpa o estado, sem reconectar nem toast duplicado.
+    function onUnexpectedBleDisconnect() {
+      if (ad10SuppressAutoReconnect) {
+        onBleDisconnected(false);
+        return;
+      }
+      onBleDisconnected(true);
+      showToast('⚠️ Desconectado', 'O dongle AD10 foi desconectado.', 'warning', 4000);
+    }
+
     async function disconnectBle() {
+      ad10SuppressAutoReconnect = true;
+      cancelAd10AutoReconnect();
       try {
         if (isNativeBle && currentDeviceId && window.capacitorCommunityBluetoothLe) {
           await window.capacitorCommunityBluetoothLe.BleClient.disconnect(currentDeviceId);
@@ -3412,8 +3516,10 @@ Toque em <em>"⚙️ Provedores"</em> e cole sua chave de API (OpenRouter, Groq,
       } catch (e) {
         console.warn('Erro ao desconectar:', e);
       }
-      onBleDisconnected();
+      onBleDisconnected(false);
       showToast('🔌 Desconectado', 'Comunicação Bluetooth com o AD10 encerrada.', 'info', 3000);
+      // Mantém o bloqueio por tempo suficiente para o callback nativo atrasado não reconectar
+      setTimeout(() => { ad10SuppressAutoReconnect = false; }, 2500);
     }
 
     /**
@@ -3424,7 +3530,7 @@ Toque em <em>"⚙️ Provedores"</em> e cole sua chave de API (OpenRouter, Groq,
       const can = document.getElementById('telemetryCanStatus')?.textContent || '--';
       const recentLogs = bleLogs.slice(-10).join('<br>');
       const msg = `
-        <strong>Versão do App:</strong> v1.6.11 (Build 25/12 — consumo, VIN, DTC, ISO-TP e proteção TX)<br>
+        <strong>Versão do App:</strong> v1.6.12 (Build 25/12 — revisão geral: consumo, VIN, DTC, ISO-TP, proteção TX, reconexão e viagem)<br>
         <strong>Modo OBD Ativo:</strong> ${currentObdMode === 'AD10' ? '⚡ AD10 Nativo (binário 0xAA, cmd BIG-ENDIAN)' : '🔌 ELM327 Universal (AT ASCII)'}<br>
         <strong>Dispositivo:</strong> ${dev}<br>
         <strong>CAN Status:</strong> ${can}<br>
@@ -3549,6 +3655,9 @@ Toque em <em>"⚙️ Provedores"</em> e cole sua chave de API (OpenRouter, Groq,
       // Conexão MANUAL: nova sessão — o can_scan precisa ser enviado de novo.
       // (O auto-reconnect NÃO passa por aqui, então não zera o flag.)
       ad10SkipCanScan = false;
+      ad10SuppressAutoReconnect = false;
+      cancelAd10AutoReconnect(); // cancela eventual reconexão automática pendente
+      ad10TxFailStreak = 0;      // sessão nova de TX
 
       connDot.className = 'dot connecting';
       connText.textContent = 'Buscando...';
@@ -3570,8 +3679,7 @@ Toque em <em>"⚙️ Provedores"</em> e cole sua chave de API (OpenRouter, Groq,
             try {
               showToast('🔌 Reconectando', `Conectando diretamente ao AD10 (${lastMac})...`, 'info', 0);
               await BleClient.connect(lastMac, () => {
-                onBleDisconnected();
-                showToast('⚠️ Desconectado', 'O dongle AD10 foi desconectado.', 'warning', 4000);
+                onUnexpectedBleDisconnect();
               });
 
               // Executa descoberta de serviços e configuração de listeners multi-canal
@@ -3607,8 +3715,7 @@ Toque em <em>"⚙️ Provedores"</em> e cole sua chave de API (OpenRouter, Groq,
               showToast('🔌 AD10 Encontrado!', `Conectando automaticamente ao ${devName}...`, 'info', 0);
 
               await BleClient.connect(devId, () => {
-                onBleDisconnected();
-                showToast('⚠️ Desconectado', 'O dongle AD10 foi desconectado.', 'warning', 4000);
+                onUnexpectedBleDisconnect();
               });
 
               // Executa descoberta de serviços e configuração de listeners multi-canal
@@ -3633,7 +3740,7 @@ Toque em <em>"⚙️ Provedores"</em> e cole sua chave de API (OpenRouter, Groq,
           setTimeout(async () => {
             if (!found && !isConnectedBle) {
               try { await BleClient.stopLEScan(); } catch {}
-              onBleDisconnected();
+              onBleDisconnected(false);
               showToast(
                 '⚠️ AD10 Não Encontrado',
                 'O sinal BLE do AD10 não foi detectado.<br><br>' +
@@ -3651,7 +3758,7 @@ Toque em <em>"⚙️ Provedores"</em> e cole sua chave de API (OpenRouter, Groq,
 
         } catch (err) {
           console.error('[Capacitor BLE Error]', err);
-          onBleDisconnected();
+          onBleDisconnected(false);
           showToast('❌ Erro de Conexão', `Falha ao conectar no AD10:<br><strong>${err.message || err}</strong><br><br>💡 Dicas:<br>• Verifique se o Bluetooth e GPS do celular estão ATIVADOS.<br>• Ligue a ignição do carro para ligar o LED do AD10.<br>• Feche outros apps OBD2 em segundo plano.`, 'error', 9000);
           return;
         }
@@ -3677,8 +3784,7 @@ Toque em <em>"⚙️ Provedores"</em> e cole sua chave de API (OpenRouter, Groq,
 
           showToast('🔌 Conectando', `Conectando ao ${bleDevice.name || 'AD10'}...`, 'info', 0);
           bleDevice.addEventListener('gattserverdisconnected', () => {
-            onBleDisconnected();
-            showToast('⚠️ Desconectado', 'O dongle AD10 foi desconectado.', 'warning', 4000);
+            onUnexpectedBleDisconnect();
           });
 
           bleServer = await bleDevice.gatt.connect();
@@ -3716,7 +3822,7 @@ Toque em <em>"⚙️ Provedores"</em> e cole sua chave de API (OpenRouter, Groq,
 
         } catch (err) {
           console.warn('[Web Bluetooth Error]', err);
-          onBleDisconnected();
+          onBleDisconnected(false);
           const isUserCancel = err.name === 'NotFoundError' && (err.message || '').toLowerCase().includes('cancel');
           if (isUserCancel) {
             showToast('ℹ️ Cancelado', 'Você fechou o seletor sem escolher um aparelho.', 'warning', 3000);
@@ -3730,7 +3836,7 @@ Toque em <em>"⚙️ Provedores"</em> e cole sua chave de API (OpenRouter, Groq,
       // =======================================================================
       // MODO 3: NENHUM DISPONÍVEL
       // =======================================================================
-      onBleDisconnected();
+      onBleDisconnected(false);
       showToast(
         '⚠️ Bluetooth Não Disponível',
         'Seu navegador atual não tem suporte a Bluetooth.<br><br>• Abra no <strong>Google Chrome no Android</strong> (com HTTPS).<br>• Ou abra pelo aplicativo nativo instalado (APK).',
@@ -3790,7 +3896,7 @@ Toque em <em>"⚙️ Provedores"</em> e cole sua chave de API (OpenRouter, Groq,
     let isSimulating = false;
     let simInterval = null;
 
-    btnSimulate.addEventListener('click', () => {
+    btnSimulate.addEventListener('click', async () => {
       if (isSimulating) {
         clearInterval(simInterval);
         isSimulating = false;
@@ -3804,7 +3910,7 @@ Toque em <em>"⚙️ Provedores"</em> e cole sua chave de API (OpenRouter, Groq,
 
       if (isConnectedBle) {
         if (!confirm('Desconectar o AD10 real para iniciar a simulação?')) return;
-        toggleBleConnection();
+        await toggleBleConnection(); // espera desconectar de verdade antes de simular
       }
 
       isSimulating = true;
