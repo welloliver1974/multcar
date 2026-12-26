@@ -1001,7 +1001,7 @@
   <header>
     <div class="brand">
       <h1>MULTCAR</h1>
-      <span class="badge version-badge" id="appVersionBadge" title="Multcar Pro v1.7.6 — Carga do motor 0x04, log .txt e Google Drive">v1.7.6</span>
+      <span class="badge version-badge" id="appVersionBadge" title="Multcar Pro v1.8.0 — Drive na aba Mais, log 15k, CSV viagem e alertas ao vivo">v1.8.0</span>
     </div>
     <div class="header-actions">
       <div class="status-badge" aria-live="polite">
@@ -1426,6 +1426,38 @@
         </div>
         <button class="btn btn-secondary btn-block" type="button" onclick="showBleDiagnosticInfo();">Abrir diagnóstico BLE e logs</button>
       </div>
+
+      <div class="card card-stretch" style="margin-top:12px;">
+        <div class="row-between">
+          <h2 class="section-title">Logs e Google Drive</h2>
+          <span class="badge" id="logLineCountLabel">0 / 15.000 linhas</span>
+        </div>
+        <div class="input-group" style="margin-top:8px;">
+          <label for="driveWebhookUrlInput">URL do Google Drive (Apps Script)</label>
+          <input class="input-field" id="driveWebhookUrlInput" type="url" placeholder="https://script.google.com/macros/s/.../exec">
+        </div>
+        <label style="display:flex;align-items:center;gap:8px;font-size:var(--text-sm);color:var(--text);margin-bottom:10px;">
+          <input id="driveAutoUploadToggle" type="checkbox">
+          Enviar automaticamente ao desconectar
+        </label>
+        <div style="display:flex;gap:8px;margin-bottom:8px;">
+          <button class="btn btn-secondary" type="button" onclick="saveDriveLogSettings()" style="flex:1;">Salvar Drive</button>
+          <button class="btn btn-ai" type="button" onclick="uploadBleLogToDrive(false)" style="flex:1;">Enviar ao Drive</button>
+        </div>
+        <div style="display:flex;gap:8px;margin-bottom:8px;">
+          <button class="btn btn-secondary" type="button" onclick="copyBleLog()" style="flex:1;">Copiar log</button>
+          <button class="btn btn-secondary" type="button" onclick="shareBleLog()" style="flex:1;">Salvar .txt</button>
+        </div>
+        <button class="btn btn-secondary btn-block" type="button" onclick="exportTripSummaryCsv()">Exportar resumo da viagem (.csv)</button>
+      </div>
+
+      <div class="card card-stretch" style="margin-top:12px;">
+        <h2 class="section-title">Alertas ao vivo</h2>
+        <label style="display:flex;align-items:center;gap:8px;font-size:var(--text-sm);color:var(--text);margin-top:8px;">
+          <input id="liveAlertsToggle" type="checkbox" checked onchange="saveLiveAlertsSetting()">
+          Avisar se Água &gt; 102 °C, Bateria &lt; 13,2 V (motor ligado) ou nova falha DTC (cooldown 60s)
+        </label>
+      </div>
     </div>
 
     <!-- ==================== ABA 9: DADOS ESTENDIDOS ==================== -->
@@ -1794,6 +1826,9 @@
     function setTemperature(temp) {
       tempVal.textContent = temp;
       document.getElementById('aiDataTemp').textContent = temp + ' °C';
+      if (typeof tripStats !== 'undefined' && Number.isFinite(temp) && temp > tripStats.maxTemp) {
+        tripStats.maxTemp = temp;
+      }
       const tempStatusEl = document.getElementById('tempStatus');
       if (temp < 60) {
         tempVal.style.color = '#38bdf8';
@@ -1813,12 +1848,21 @@
         alertBanner.classList.add('active');
       }
       if (temp <= 104) alertBanner.classList.remove('active');
+      if (temp > 102 && typeof maybeTriggerLiveAlert === 'function') {
+        maybeTriggerLiveAlert('temp_high', '🔥 Temperatura alta', `Água em ${temp} °C (acima de 102 °C). Reduza o ritmo e verifique o arrefecimento.`);
+      }
     }
 
     function setVoltage(volt) {
       voltVal.textContent = volt.toFixed(2);
       document.getElementById('aiDataVolt').textContent = volt.toFixed(2) + ' V';
+      if (typeof tripStats !== 'undefined' && Number.isFinite(volt) && volt > 5 && volt < tripStats.minVolt) {
+        tripStats.minVolt = volt;
+      }
       const engineRunning = lastKnownRpm >= 400;
+      if (lastKnownRpm > 500 && volt > 5 && volt < 13.2 && typeof maybeTriggerLiveAlert === 'function') {
+        maybeTriggerLiveAlert('volt_low', '🔋 Tensão baixa', `Bateria em ${volt.toFixed(2)} V com motor ligado (${lastKnownRpm} RPM). Verifique alternador/correia.`);
+      }
       // Aba Bateria: tensao real (PID 0x42 = tensao do modulo/ECU)
       const rv = document.getElementById('restVoltage');
       const bd = document.getElementById('batteryDiagnostic');
@@ -2510,7 +2554,9 @@ Toque em <em>"⚙️ Provedores"</em> e cole sua chave de API (OpenRouter, Groq,
       const timeStr = now.toTimeString().split(' ')[0] + '.' + String(now.getMilliseconds()).padStart(3, '0');
       const entry = `[${timeStr}] ${msg}`;
       bleLogs.push(entry);
-      if (bleLogs.length > 2000) bleLogs.shift();
+      if (bleLogs.length > 15000) bleLogs.shift();
+      const logCountEl = document.getElementById('logLineCountLabel');
+      if (logCountEl) logCountEl.textContent = `${bleLogs.length.toLocaleString('pt-BR')} / 15.000 linhas`;
       console.log(`[Multcar BLE] ${entry}`);
     }
 
@@ -2628,6 +2674,107 @@ Toque em <em>"⚙️ Provedores"</em> e cole sua chave de API (OpenRouter, Groq,
         driveUploadInFlight = false;
       }
     }
+
+    // === ALERTAS AO VIVO (cooldown 60s) & RESUMO DE VIAGEM (.csv) ===
+    const LIVE_ALERTS_KEY = 'multcar_live_alerts_enabled';
+    const liveAlertCooldown = {};
+    const tripStats = {
+      startedAt: Date.now(),
+      maxRpm: 0,
+      maxSpeed: 0,
+      maxTemp: -99,
+      minVolt: 99,
+      maxLoad: 0,
+      dtcCount: 0
+    };
+
+    function isLiveAlertsEnabled() {
+      const saved = localStorage.getItem(LIVE_ALERTS_KEY);
+      return saved === null ? true : saved === '1';
+    }
+
+    function saveLiveAlertsSetting() {
+      const el = document.getElementById('liveAlertsToggle');
+      localStorage.setItem(LIVE_ALERTS_KEY, el?.checked ? '1' : '0');
+    }
+
+    function loadDriveAndAlertSettings() {
+      const urlEl = document.getElementById('driveWebhookUrlInput');
+      const autoEl = document.getElementById('driveAutoUploadToggle');
+      const alertEl = document.getElementById('liveAlertsToggle');
+      if (urlEl) urlEl.value = localStorage.getItem(DRIVE_URL_KEY) || '';
+      if (autoEl) autoEl.checked = localStorage.getItem(DRIVE_AUTO_KEY) === '1';
+      if (alertEl) alertEl.checked = isLiveAlertsEnabled();
+    }
+
+    function playAlertBeep() {
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        const ctx = new AudioCtx();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.value = 880;
+        gain.gain.value = 0.08;
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        setTimeout(() => { osc.stop(); ctx.close().catch(() => {}); }, 220);
+      } catch (_) {}
+    }
+
+    function maybeTriggerLiveAlert(key, title, message) {
+      if (!isLiveAlertsEnabled()) return;
+      const now = Date.now();
+      if (liveAlertCooldown[key] && (now - liveAlertCooldown[key]) < 60000) return;
+      liveAlertCooldown[key] = now;
+      playAlertBeep();
+      showToast(title, message, 'warning', 7000);
+      logBle(`ALERTA [${key}]: ${message}`);
+    }
+
+    async function exportTripSummaryCsv() {
+      const durSec = Math.max(0, Math.round((Date.now() - tripStats.startedAt) / 1000));
+      const mm = Math.floor(durSec / 60);
+      const ss = durSec % 60;
+      const rpmMax = tripStats.maxRpm || parseInt(rpmVal.textContent, 10) || 0;
+      const velMax = tripStats.maxSpeed || parseInt(speedVal.textContent, 10) || 0;
+      const tempMax = tripStats.maxTemp > -50 ? tripStats.maxTemp : (parseInt(tempVal.textContent, 10) || 0);
+      const voltMin = tripStats.minVolt < 50 ? tripStats.minVolt.toFixed(2) : (voltVal.textContent || '--');
+      const loadMax = tripStats.maxLoad || parseInt(loadVal.textContent, 10) || 0;
+      const avgCons = document.getElementById('dashAvgCons')?.textContent || document.getElementById('avgConsumption')?.textContent || '--';
+      const distKm = document.getElementById('dashTripDist')?.textContent || document.getElementById('tripDistance')?.textContent || '--';
+      const csv = [
+        'data_hora;duracao;distancia;rpm_max;vel_max_kmh;temp_max_c;bateria_min_v;carga_max_pct;consumo_medio;dtc_qtd;linhas_log',
+        `${new Date().toISOString()};${mm}m${String(ss).padStart(2, '0')}s;${distKm};${rpmMax};${velMax};${tempMax};${voltMin};${loadMax};${avgCons};${tripStats.dtcCount};${bleLogs.length}`
+      ].join('\n');
+      const nome = `multcar_viagem_${new Date().toISOString().replace(/[:.]/g, '-')}.csv`;
+      try {
+        const cap = window.Capacitor || {};
+        const Fs = (cap.Plugins && cap.Plugins.Filesystem) || window.capacitorFs;
+        const Share = (cap.Plugins && cap.Plugins.Share) || window.capacitorShare;
+        if (Fs && Share) {
+          const r = await Fs.writeFile({ path: nome, data: csv, directory: 'CACHE', encoding: 'utf8' });
+          await Share.share({ title: 'Multcar — Resumo de Viagem', text: 'Resumo consolidado da viagem (.csv)', files: [r.uri], dialogTitle: 'Compartilhar resumo CSV' });
+        } else {
+          const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = nome;
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          URL.revokeObjectURL(url);
+        }
+        showToast('✅ Resumo exportado', nome, 'success', 4000);
+      } catch (e) {
+        showToast('⚠️ Falha ao exportar CSV', `${e.message || e}`, 'warning', 4500);
+      }
+    }
+
+    loadDriveAndAlertSettings();
 
     let writeCharacteristics = [];
     let notifyCharacteristics = [];
@@ -2839,6 +2986,7 @@ Toque em <em>"⚙️ Provedores"</em> e cole sua chave de API (OpenRouter, Groq,
         case 0x0C: { // RPM: ((A * 256) + B) / 4
           const rpm = Math.round(((a * 256) + b) / 4);
           rpmVal.textContent = rpm;
+          if (rpm > tripStats.maxRpm) tripStats.maxRpm = rpm;
           updateGauge(rpmFill, rpm, 7000);
           updateShiftLight(rpm);
           updateTripAndThrottle(null, rpm);
@@ -2875,6 +3023,7 @@ Toque em <em>"⚙️ Provedores"</em> e cole sua chave de API (OpenRouter, Groq,
         case 0x04: { // Carga do Motor: (A * 100) / 255 (%)
           const load = Math.round((a * 100) / 255);
           loadVal.textContent = load + '%';
+          if (load > tripStats.maxLoad) tripStats.maxLoad = load;
           loadBar.style.width = load + '%';
           break;
         }
@@ -3362,6 +3511,8 @@ Toque em <em>"⚙️ Provedores"</em> e cole sua chave de API (OpenRouter, Groq,
         return;
       }
 
+      tripStats.dtcCount = codes.length;
+      maybeTriggerLiveAlert('dtc_new', '⚠️ Falhas Detectadas', `${codes.length} código(s) de falha ativo(s): ${codes.join(', ')}.`);
       showToast('⚠️ Falhas Detectadas', `Foram encontrados ${codes.length} código(s) de falha. Veja na aba Falhas DTC.`, 'warning', 6000);
 
       codes.forEach((code) => {
@@ -4161,7 +4312,7 @@ Toque em <em>"⚙️ Provedores"</em> e cole sua chave de API (OpenRouter, Groq,
       const can = document.getElementById('telemetryCanStatus')?.textContent || '--';
       const recentLogs = bleLogs.slice(-10).join('<br>');
       const msg = `
-        <strong>Versão do App:</strong> v1.7.6 (Build 26/12 — Carga 0x04, log .txt UTF-8 + Drive opcional)<br>
+        <strong>Versão do App:</strong> v1.8.0 (Build 26/12 — Drive na aba Mais, log 15k, CSV viagem + alertas)<br>
         <strong>Modo OBD Ativo:</strong> ${currentObdMode === 'AD10' ? '⚡ AD10 Nativo (binário 0xAA, cmd BIG-ENDIAN)' : '🔌 ELM327 Universal (AT ASCII)'}<br>
         <strong>Dispositivo:</strong> ${dev}<br>
         <strong>CAN Status:</strong> ${can}<br>
@@ -4179,19 +4330,12 @@ Toque em <em>"⚙️ Provedores"</em> e cole sua chave de API (OpenRouter, Groq,
         <button class="btn btn-secondary" onclick="toggleObdMode();" style="width:100%; margin-bottom:6px;">🔄 Alternar para ${currentObdMode === 'AD10' ? 'ELM327 Universal' : 'AD10 Nativo'}</button>
         <input id="ad10RawHex" placeholder="HEX bruto p/ enviar (ex: AA 00 03 60 02 01 82 E2)" style="width:100%; margin:6px 0; padding:8px; border-radius:6px; border:1px solid #334155; background:#0f172a; color:#e2e8f0; font-family:monospace;">
         <button class="btn btn-secondary" onclick="ad10Exp('raw');" style="width:100%; margin-bottom:10px;">📤 Enviar HEX bruto</button><br>
-        <strong>📄 Log Completo (${bleLogs.length} linhas):</strong><br>
+        <strong>📄 Log Completo (${bleLogs.length} / 15.000 linhas):</strong><br>
         <button class="btn btn-secondary" onclick="copyBleLog()" style="width:100%; margin-bottom:6px;">📋 Copiar log inteiro (colar no WhatsApp)</button>
-        <button class="btn btn-secondary" onclick="shareBleLog()" style="width:100%; margin-bottom:8px;">💾 Salvar e compartilhar log (.txt)</button>
-        <button class="btn btn-secondary" onclick="uploadBleLogToDrive(false)" style="width:100%; margin-bottom:8px;">☁️ Enviar log ao Google Drive</button>
-        <div style="border:1px solid #242429; border-radius:8px; padding:8px; margin-bottom:10px; background:#0f1115;">
-          <small style="display:block; margin-bottom:6px; color:#94a3b8;">Google Drive (opcional — Apps Script):</small>
-          <input id="driveWebhookUrlInput" type="url" value="${(localStorage.getItem(DRIVE_URL_KEY) || '').replace(/"/g, '&quot;')}" placeholder="https://script.google.com/macros/s/.../exec" style="width:100%; margin-bottom:6px; padding:7px; border-radius:6px; border:1px solid #334155; background:#09090b; color:#e2e8f0; font-size:12px;">
-          <label style="display:flex; align-items:center; gap:6px; font-size:12px; color:#cbd5e1; margin-bottom:6px;">
-            <input id="driveAutoUploadToggle" type="checkbox" ${localStorage.getItem(DRIVE_AUTO_KEY) === '1' ? 'checked' : ''}>
-            Enviar automaticamente ao desconectar
-          </label>
-          <button class="btn btn-secondary btn-sm" onclick="saveDriveLogSettings()" style="width:100%;">Salvar config do Drive</button>
-        </div>
+        <button class="btn btn-secondary" onclick="shareBleLog()" style="width:100%; margin-bottom:6px;">💾 Salvar e compartilhar log (.txt)</button>
+        <button class="btn btn-secondary" onclick="uploadBleLogToDrive(false)" style="width:100%; margin-bottom:6px;">☁️ Enviar log ao Google Drive</button>
+        <button class="btn btn-secondary" onclick="exportTripSummaryCsv()" style="width:100%; margin-bottom:8px;">📊 Exportar resumo da viagem (.csv)</button>
+        <small style="display:block; margin-bottom:8px; color:#94a3b8;">Configuração do Drive e alertas ao vivo ficam fixos em <strong>Mais → Veículo</strong>.</small>
         <strong>Histórico Recente BLE (últimas 10):</strong><br><small style="font-family: monospace;">${recentLogs || 'Nenhum evento registrado'}</small>
       `;
       showToast('📊 Diagnóstico BLE', msg, 'info', 20000);

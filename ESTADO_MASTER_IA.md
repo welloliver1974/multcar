@@ -483,3 +483,38 @@ MAF alternativo. `setExtended()` atualiza os cards via `EXT_MAP` (PID → id do 
 - **Versões atualizadas:** badge/`showBleDiagnosticInfo` (`v1.7.2`), Service Worker (`multcar-pro-v1.7.2`), `multcar-app/android/app/build.gradle` (`versionCode 12`, `versionName "1.7.2"`).
 - **Núcleo preservado:** nenhuma alteração em BLE/AD10, polling, ISO-TP, fórmulas OBD2, IDs, navegação ou paleta grafite + âmbar.
 - **APK:** `Multcar_Pro_v1.7.2.apk` gerado com build Gradle OK (`BUILD SUCCESSFUL`). **Ainda não testado no Galaxy A56 / carro.**
+
+---
+
+## 17. 🚀 v1.7.3 (25/12/2026) — Mecânico IA (NVIDIA/CORS), teclado mobile e CI GitHub Actions
+
+- **`CapacitorHttp` ativado** em `multcar-app/capacitor.config.json` para contornar bloqueio de CORS da API NVIDIA NIM na WebView do Android.
+- **`server.js`:** adicionada rota `POST /api/ai-proxy` para encaminhar chamadas IA (GET/POST) no navegador sem CORS.
+- **Teclado mobile:** `android:windowSoftInputMode="adjustResize"` em `AndroidManifest.xml`, `interactive-widget=resizes-content` no viewport, ocultação de `.bottom-nav` durante digitação (`body.keyboard-open`), `scrollIntoView` automático e envio com `Enter`.
+- **GitHub Actions CI:** criado `.github/workflows/build-apk.yml` (compila `Multcar_Pro_v<versionName>.apk` em todo push na `main` usando `-Dorg.gradle.java.home="$JAVA_HOME"` e publica em GitHub Releases).
+
+## 18. 🤖 v1.7.4 (25/12/2026) — Lista de modelos LLM, botão Listar e botão Testar
+
+- Dropdown `aiModelSelect` com modelos curados por provedor + opção **"Outro (digitar manualmente)"**.
+- Botão **`Listar`** busca modelos atualizados direto de `/v1/models` (via `CapacitorHttp` no Android / `/api/ai-proxy` no navegador).
+- Botão **`Testar`** envia prompt mínimo (`"Responda apenas: OK"`) e exibe tempo de resposta ou erro exato.
+
+## 19. 🎨 v1.7.5 (25/12/2026) — Destaque ativo em botões de IA
+
+- Alternância automática da cor âmbar (`btn-ai` / `btn-secondary`) entre **Provedores / Diagnosticar** (com fechamento do painel ao diagnosticar) e **Testar / Salvar**.
+
+## 20. 🛠️ v1.7.6 (26/12/2026) — Carga `0x04`, log `.txt` UTF-8 e Google Drive
+
+- **Carga do Motor (`0x04`)** adicionada ao `CICLO_RAPIDO` (antes rodava só 1x na descoberta).
+- **Salvamento `.txt` corrigido:** adicionado `encoding: 'utf8'` em `Fs.writeFile` + validação de log vazio + download direto no navegador.
+- **Google Drive opcional (Apps Script):** script salvo em `tools/google_drive_log_script.gs`, pasta `Multcar_Logs` criada no Drive. URL fica apenas no `localStorage` do celular (não versionada por o repo ser público).
+- **Teste de campo validado (26/12):** log real `multcar_log_2026-12-26T14-07-38-923Z.txt` com 2.000 linhas, **0 erros**, **0 desconexões**, `0x04` respondendo `22/22` (12%–80%).
+
+## 21. ⭐ v1.8.0 (26/12/2026) — Drive na aba Mais, log 15k, resumo CSV e alertas ao vivo
+
+- **Seção fixa "Logs e Google Drive"** e **"Alertas ao vivo"** movidas para **Mais → Veículo** (`tabVehicleInfo`), removendo inputs duplicados do toast de Diagnóstico BLE.
+- **Buffer de log** ampliado de `2.000` para **`15.000` linhas** com contador ao vivo (`#logLineCountLabel`).
+- **Resumo de viagem (`.csv`):** `exportTripSummaryCsv()` consolida duração, distância, RPM/vel/temp/carga máx, bateria mín, consumo médio e DTCs.
+- **Alertas ao vivo** (toggle `localStorage`, cooldown 60s + beep opcional): água > 102 °C, bateria < 13,2 V com `RPM > 500`, e nova falha DTC.
+- **Versões atualizadas:** badge/`showBleDiagnosticInfo` (`v1.8.0`), Service Worker (`multcar-pro-v1.8.0`), `multcar-app/android/app/build.gradle` (`versionCode 17`, `versionName "1.8.0"`).
+
