@@ -518,3 +518,11 @@ MAF alternativo. `setExtended()` atualiza os cards via `EXT_MAP` (PID → id do 
 - **Alertas ao vivo** (toggle `localStorage`, cooldown 60s + beep opcional): água > 102 °C, bateria < 13,2 V com `RPM > 500`, e nova falha DTC.
 - **Versões atualizadas:** badge/`showBleDiagnosticInfo` (`v1.8.0`), Service Worker (`multcar-pro-v1.8.0`), `multcar-app/android/app/build.gradle` (`versionCode 17`, `versionName "1.8.0"`).
 
+## 22. 🔐 v1.8.1 (26/12/2026) — Assinatura fixa no CI e Backup/Restaurar Config (`.json`)
+
+- **Causa da perda de chaves a cada atualização:** o GitHub Actions gerava um `debug.keystore` novo por runner, obrigando a desinstalar/reinstalar o APK (apagando `localStorage`).
+- **Solução definitiva:** keystore fixa gerada 1x e salva no GitHub Secret privado `ANDROID_DEBUG_KEYSTORE_B64`; `.github/workflows/build-apk.yml` restaura `~/.android/debug.keystore` antes do `assembleDebug`. A partir da `v1.8.1`, novos APKs atualizam **por cima** preservando chaves de IA, modelo, URL do Drive e recordes.
+- **Backup / Restaurar config (`.json`):** botões **Exportar config** e **Importar config** em **Mais → Veículo** salvam/restauram todas as chaves `multcar_*` do `localStorage`.
+- **Versões atualizadas:** `v1.8.1`, `versionCode 18`, Service Worker `multcar-pro-v1.8.1`.
+
+
