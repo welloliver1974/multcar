@@ -1,0 +1,85 @@
+name: Build Android APK
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'multcar-app/**'
+      - 'index.html'
+      - 'sw.js'
+      - '.github/workflows/build-apk.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+          cache-dependency-path: multcar-app/package-lock.json
+
+      - name: Setup Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Install dependencies
+        working-directory: multcar-app
+        run: npm ci
+
+      - name: Sync Capacitor Android
+        working-directory: multcar-app
+        run: npx cap sync android
+
+      - name: Make gradlew executable
+        run: chmod +x multcar-app/android/gradlew
+
+      - name: Build Debug APK
+        working-directory: multcar-app/android
+        run: ./gradlew assembleDebug --no-daemon
+
+      - name: Prepare versioned APK
+        id: apk
+        run: |
+          VERSION=$(grep -oP 'versionName\s+"\K[^"]+' multcar-app/android/app/build.gradle)
+          APK_NAME="Multcar_Pro_v${VERSION}.apk"
+          cp multcar-app/android/app/build/outputs/apk/debug/app-debug.apk "$APK_NAME"
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "tag=v${VERSION}" >> "$GITHUB_OUTPUT"
+          echo "apk_name=$APK_NAME" >> "$GITHUB_OUTPUT"
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.apk.outputs.apk_name }}
+          path: ${{ steps.apk.outputs.apk_name }}
+
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="${{ steps.apk.outputs.tag }}"
+          APK="${{ steps.apk.outputs.apk_name }}"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" "$APK" --clobber
+          else
+            gh release create "$TAG" "$APK" \
+              --title "Multcar Pro $TAG" \
+              --notes "APK compilado automaticamente via GitHub Actions a partir da branch \`main\`." \
+              --latest
+          fi

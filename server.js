@@ -16,8 +16,39 @@ const MIME_TYPES = {
   '.svg': 'image/svg+xml'
 };
 
-const server = http.createServer((req, res) => {
+const server = http.createServer(async (req, res) => {
   let reqPath = req.url.split('?')[0];
+
+  if (reqPath === '/api/ai-proxy' && req.method === 'POST') {
+    let raw = '';
+    req.on('data', chunk => { raw += chunk; });
+    req.on('end', async () => {
+      try {
+        const { endpoint, headers, body } = JSON.parse(raw || '{}');
+        if (!endpoint || !/^https?:\/\//i.test(endpoint)) {
+          res.writeHead(400, { 'Content-Type': 'text/plain; charset=utf-8' });
+          res.end('Endpoint inválido.');
+          return;
+        }
+        const upstream = await fetch(endpoint, {
+          method: 'POST',
+          headers: headers || { 'Content-Type': 'application/json' },
+          body: JSON.stringify(body || {})
+        });
+        const text = await upstream.text();
+        res.writeHead(upstream.status, {
+          'Content-Type': upstream.headers.get('content-type') || 'application/json; charset=utf-8',
+          'Access-Control-Allow-Origin': '*'
+        });
+        res.end(text);
+      } catch (err) {
+        res.writeHead(502, { 'Content-Type': 'text/plain; charset=utf-8' });
+        res.end(`Erro no proxy IA: ${err.message}`);
+      }
+    });
+    return;
+  }
+
   if (reqPath === '/') reqPath = '/index.html';
   const filePath = path.join(WWW_DIR, reqPath);
 
