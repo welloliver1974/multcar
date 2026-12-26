@@ -17,18 +17,18 @@
   <meta name="application-name" content="Multcar Pro">
   <style>
     :root {
-      --bg: #060a12;
-      --surface: #0e1626;
-      --surface-2: #141f35;
-      --border: #223047;
-      --accent: #38bdf8;
-      --accent-glow: rgba(56, 189, 248, 0.25);
+      --bg: #09090b;
+      --surface: #141417;
+      --surface-2: #1c1c21;
+      --border: #242429;
+      --accent: #f59e0b;
+      --accent-glow: rgba(245, 158, 11, 0.22);
       --ok: #10b981;
       --warn: #f59e0b;
       --danger: #ef4444;
-      --text: #f1f5f9;
-      --muted: #94a3b8;
-      --purple: #a855f7;
+      --text: #f4f4f5;
+      --muted: #8a8f98;
+      --purple: #f59e0b;
       --radius: 12px;
       --radius-sm: 8px;
       --nav-h: 64px;
@@ -74,7 +74,7 @@
 
     /* CABEÇALHO COMPACTO MOBILE-FIRST (GALAXY A56 RETRATO) */
     header {
-      background: #090f1d;
+      background: #0e0e11;
       border-bottom: 1px solid var(--border);
       padding-top: max(12px, calc(env(safe-area-inset-top, 0px) + 8px));
       padding-bottom: 10px;
@@ -186,8 +186,9 @@
       border: 1px solid var(--border);
     }
     .btn-ai {
-      background: linear-gradient(135deg, #8b5cf6, #3b82f6);
-      color: #fff;
+      background: var(--accent);
+      color: #0b0b0d;
+      border: 1px solid rgba(245, 158, 11, 0.6);
     }
     .btn-danger {
       background: var(--danger);
@@ -219,9 +220,9 @@
       transition: background 0.15s, color 0.15s, border-color 0.15s;
     }
     .subtab-btn.active {
-      background: rgba(56, 189, 248, 0.16);
+      background: rgba(245, 158, 11, 0.14);
       color: var(--accent);
-      border-color: rgba(56, 189, 248, 0.45);
+      border-color: rgba(245, 158, 11, 0.45);
     }
 
     /* BARRA DE NAVEGAÇÃO INFERIOR FIXA (5 DESTINOS) */
@@ -231,7 +232,7 @@
       right: 0;
       bottom: 0;
       z-index: 60;
-      background: rgba(9, 15, 29, 0.96);
+      background: rgba(12, 12, 15, 0.96);
       backdrop-filter: blur(10px);
       -webkit-backdrop-filter: blur(10px);
       border-top: 1px solid var(--border);
@@ -315,7 +316,7 @@
     .shift-led {
       flex: 1;
       height: 6px;
-      background: #1e293b;
+      background: #222328;
       border-radius: 3px;
       transition: background 0.08s;
     }
@@ -417,7 +418,7 @@
       display: flex;
       align-items: center;
       gap: 8px;
-      background: #080e1a;
+      background: #0e0e11;
       border-top: 1px solid var(--border);
       padding: 10px 12px;
       font-size: 0.75rem;
@@ -450,9 +451,9 @@
       font-size: 0.75rem;
       font-weight: 700;
       border-radius: 6px;
-      background: #0f172a;
+      background: var(--surface-2);
       color: var(--accent);
-      border: 1px solid rgba(56, 189, 248, 0.45);
+      border: 1px solid rgba(245, 158, 11, 0.42);
       cursor: pointer;
     }
 
@@ -471,7 +472,7 @@
 
     .card {
       background: var(--surface);
-      border: 1px solid var(--border);
+      border: 1px solid rgba(255, 255, 255, 0.05);
       border-radius: var(--radius);
       padding: 12px;
       display: flex;
@@ -517,19 +518,19 @@
     }
     .gauge-bg {
       fill: none;
-      stroke: #1b283f;
-      stroke-width: 13;
+      stroke: #202126;
+      stroke-width: 11;
     }
     .gauge-fill {
       fill: none;
       stroke: var(--accent);
-      stroke-width: 13;
+      stroke-width: 11;
       stroke-dasharray: 565;
       stroke-dashoffset: 565;
       stroke-linecap: round;
-      transition: stroke-dashoffset 0.08s linear;
+      transition: stroke-dashoffset 0.08s linear, stroke 0.15s ease;
     }
-    .gauge-fill-green { stroke: var(--ok); }
+    .gauge-fill-green { stroke: var(--text); }
     .gauge-center {
       position: absolute;
       text-align: center;
@@ -559,7 +560,7 @@
     }
     .metric-tile {
       background: var(--surface);
-      border: 1px solid var(--border);
+      border: 1px solid rgba(255, 255, 255, 0.05);
       border-radius: var(--radius-sm);
       padding: 10px 12px;
       display: flex;
@@ -599,7 +600,7 @@
     .bar-wrap {
       width: 100%;
       height: 7px;
-      background: #1b283f;
+      background: #202126;
       border-radius: 4px;
       overflow: hidden;
       margin-top: 6px;
@@ -621,15 +622,15 @@
       .module-grid-2 { grid-template-columns: repeat(2, 1fr); }
     }
     .stat-card {
-      background: #0a111f;
-      border: 1px solid var(--border);
+      background: #0f0f12;
+      border: 1px solid rgba(255, 255, 255, 0.06);
       padding: 12px;
       border-radius: var(--radius-sm);
       display: flex;
       flex-direction: column;
       gap: 4px;
     }
-    .stat-card-accent { border-color: rgba(56, 189, 248, 0.45); }
+    .stat-card-accent { border-color: rgba(245, 158, 11, 0.45); }
     .stat-card-ok { border-color: rgba(16, 185, 129, 0.45); }
     .stat-card .label {
       font-size: 0.75rem;
@@ -659,7 +660,7 @@
     .chart-box {
       width: 100%;
       height: 180px;
-      background: #070c18;
+      background: #0c0c0f;
       border-radius: var(--radius-sm);
       border: 1px solid var(--border);
       position: relative;
@@ -685,7 +686,7 @@
       gap: 10px;
     }
     .ai-settings-drawer {
-      background: #0a111f;
+      background: #0f0f12;
       border: 1px solid var(--border);
       border-radius: var(--radius-sm);
       padding: 12px;
@@ -705,7 +706,7 @@
       color: var(--muted);
     }
     .input-field {
-      background: #070b14;
+      background: #0a0a0c;
       border: 1px solid var(--border);
       color: #fff;
       padding: 10px 12px;
@@ -715,11 +716,11 @@
       outline: none;
       width: 100%;
     }
-    .input-field:focus { border-color: var(--purple); }
+    .input-field:focus { border-color: var(--accent); }
     .input-price {
       width: 78px;
       min-height: 40px;
-      background: #070b14;
+      background: #0a0a0c;
       border: 1px solid var(--border);
       color: #fff;
       padding: 6px 8px;
@@ -729,7 +730,7 @@
     }
 
     .ai-sensor-strip {
-      background: #080e1a;
+      background: #0e0e11;
       border: 1px solid var(--border);
       border-radius: var(--radius-sm);
       padding: 8px 10px;
@@ -741,24 +742,24 @@
     }
     .ai-badge {
       font-size: 0.75rem;
-      color: #c084fc;
+      color: var(--accent);
       font-weight: 700;
     }
     .ai-bubble {
-      background: #0a101d;
+      background: #0f0f12;
       border: 1px solid var(--border);
       border-radius: var(--radius-sm);
       padding: 12px;
       font-size: 0.9rem;
       line-height: 1.5;
-      color: #e2e8f0;
+      color: #e4e4e7;
       white-space: pre-wrap;
       word-break: break-word;
     }
 
     /* DTC ITEM */
     .dtc-row {
-      background: #090e1a;
+      background: #0f0f12;
       border-left: 4px solid var(--danger);
       padding: 12px;
       border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
@@ -792,7 +793,7 @@
       bottom: calc(var(--nav-h) + env(safe-area-inset-bottom, 0px) + 14px);
       left: 50%;
       transform: translateX(-50%) translateY(140px);
-      background: #111827;
+      background: #18181b;
       color: #fff;
       padding: 14px 16px;
       border-radius: var(--radius);
@@ -896,9 +897,9 @@
       color: var(--muted);
     }
     .btn-quick-ai {
-      background: linear-gradient(135deg, #7c3aed, #4f46e5);
-      color: #fff;
-      border: none;
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid rgba(245, 158, 11, 0.45);
       border-radius: var(--radius-sm);
       padding: 0 12px;
       min-height: 44px;
@@ -920,7 +921,7 @@
     }
     .trip-tile {
       background: var(--surface);
-      border: 1px solid var(--border);
+      border: 1px solid rgba(255, 255, 255, 0.05);
       border-radius: var(--radius-sm);
       padding: 10px 12px;
       display: flex;
@@ -987,7 +988,7 @@
   <header>
     <div class="brand">
       <h1>MULTCAR</h1>
-      <span class="badge version-badge" id="appVersionBadge" title="Multcar Pro v1.7.0 — redesign mobile-first Galaxy A56">v1.7.0</span>
+      <span class="badge version-badge" id="appVersionBadge" title="Multcar Pro v1.7.1 — paleta grafite OLED + âmbar automotivo">v1.7.1</span>
     </div>
     <div class="header-actions">
       <div class="status-badge" aria-live="polite">
@@ -1850,6 +1851,9 @@
 
     function updateShiftLight(rpm) {
       leds.forEach(led => led.className = 'shift-led');
+      if (rpmFill) {
+        rpmFill.style.stroke = rpm >= 5500 ? 'var(--danger)' : 'var(--accent)';
+      }
       if (rpm >= 2500) leds[0].classList.add('green-on');
       if (rpm >= 3000) leds[1].classList.add('green-on');
       if (rpm >= 3500) leds[2].classList.add('green-on');
@@ -3763,7 +3767,7 @@ Toque em <em>"⚙️ Provedores"</em> e cole sua chave de API (OpenRouter, Groq,
       const can = document.getElementById('telemetryCanStatus')?.textContent || '--';
       const recentLogs = bleLogs.slice(-10).join('<br>');
       const msg = `
-        <strong>Versão do App:</strong> v1.7.0 (Build 25/12 — redesign mobile-first Galaxy A56, navegação inferior e acessibilidade)<br>
+        <strong>Versão do App:</strong> v1.7.1 (Build 25/12 — paleta grafite OLED + âmbar automotivo)<br>
         <strong>Modo OBD Ativo:</strong> ${currentObdMode === 'AD10' ? '⚡ AD10 Nativo (binário 0xAA, cmd BIG-ENDIAN)' : '🔌 ELM327 Universal (AT ASCII)'}<br>
         <strong>Dispositivo:</strong> ${dev}<br>
         <strong>CAN Status:</strong> ${can}<br>

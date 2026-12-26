@@ -452,3 +452,19 @@ MAF alternativo. `setExtended()` atualiza os cards via `EXT_MAP` (PID → id do 
 - **Validação / pendências:** validado via `node tools/validate_js.js` (OK) e auditoria de IDs/estilos;
   APK `Multcar_Pro_v1.7.0.apk` gerado com build Gradle OK (`BUILD SUCCESSFUL`). **Não testado ainda no Galaxy A56 / carro**
   (conferir visual real em retrato, área segura, barra inferior, toast, conexão AD10 e navegação).
+
+---
+
+## 15. 🎨 v1.7.1 (25/12/2026) — paleta grafite OLED + âmbar automotivo
+
+- **Backup prévio:** `scratch/backups/20261225-223346-pre-paleta-ambar-v1.7.1/` (8 arquivos, 0 divergências SHA-256).
+- **Paleta aplicada (Opção A de `PLANO_ESTILO_PALETA_A56.md`):**
+  - Base neutra grafite/OLED: `--bg: #09090b`, `--surface: #141417`, `--surface-2: #1c1c21`, `--border: #242429`, `--text: #f4f4f5`, `--muted: #8a8f98` (removidos tons azul-marinho).
+  - Destaque único em âmbar automotivo (`--accent: #f59e0b`).
+  - Removidos gradientes roxo/azul de `.btn-ai` (âmbar sólido) e `.btn-quick-ai` (grafite sólido com borda âmbar discreta).
+  - Bordas dos cards/tiles suavizadas (`rgba(255,255,255,0.05)`); trilha dos gauges mais discreta (`#202126`, `stroke-width: 11`).
+  - Arco do RPM dinâmico em `updateShiftLight`: âmbar na faixa normal e vermelho (`var(--danger)`) a partir de `5500 rpm`.
+  - Velocímetro com arco branco suave (`var(--text)`).
+- **Versões atualizadas:** badge/`showBleDiagnosticInfo` (`v1.7.1`), Service Worker (`multcar-pro-v1.7.1`), `multcar-app/android/app/build.gradle` (`versionCode 11`, `versionName "1.7.1"`).
+- **Núcleo preservado:** nenhuma alteração em BLE/AD10, polling, ISO-TP, fórmulas OBD2, IDs ou navegação.
+- **APK:** `Multcar_Pro_v1.7.1.apk` gerado com build Gradle OK (`BUILD SUCCESSFUL`). **Ainda não testado no Galaxy A56 / carro.**
