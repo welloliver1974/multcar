@@ -17,17 +17,31 @@
   <meta name="application-name" content="Multcar Pro">
   <style>
     :root {
-      --bg: #070b14;
-      --card-bg: #101726;
-      --card-border: #1e293b;
-      --accent: #00d2ff;
-      --accent-glow: rgba(0, 210, 255, 0.35);
-      --green: #10b981;
-      --yellow: #f59e0b;
-      --red: #ef4444;
-      --text: #f3f4f6;
-      --text-dim: #94a3b8;
+      --bg: #060a12;
+      --surface: #0e1626;
+      --surface-2: #141f35;
+      --border: #223047;
+      --accent: #38bdf8;
+      --accent-glow: rgba(56, 189, 248, 0.25);
+      --ok: #10b981;
+      --warn: #f59e0b;
+      --danger: #ef4444;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
       --purple: #a855f7;
+      --radius: 12px;
+      --radius-sm: 8px;
+      --nav-h: 64px;
+      --space-1: 6px;
+      --space-2: 10px;
+      --space-3: 14px;
+      /* Aliases de compatibilidade para JS/estilos legados */
+      --card-bg: var(--surface);
+      --card-border: var(--border);
+      --text-dim: var(--muted);
+      --green: var(--ok);
+      --yellow: var(--warn);
+      --red: var(--danger);
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
@@ -39,23 +53,34 @@
       color: var(--text);
       font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
       overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
     }
 
     body {
       display: flex;
       flex-direction: column;
+      min-height: 100dvh;
     }
 
-    /* BARRA SUPERIOR COMPACTA E RESPONSIVA (COM PROTEÇÃO PARA BARRA DE NOTIFICAÇÃO E ENTALHES) */
+    /* Números ao vivo sempre alinhados */
+    .gauge-val, .metric-big, .trip-val, .stat-card .num, .telemetry-live, #o2VoltageText {
+      font-variant-numeric: tabular-nums;
+    }
+
+    button:focus-visible, input:focus-visible, select:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    /* CABEÇALHO COMPACTO MOBILE-FIRST (GALAXY A56 RETRATO) */
     header {
-      background: #0a0f1d;
-      border-bottom: 1px solid var(--card-border);
-      padding-top: max(36px, calc(env(safe-area-inset-top, 0px) + 8px));
+      background: #090f1d;
+      border-bottom: 1px solid var(--border);
+      padding-top: max(12px, calc(env(safe-area-inset-top, 0px) + 8px));
       padding-bottom: 10px;
-      padding-left: max(12px, calc(env(safe-area-inset-left, 0px) + 8px));
-      padding-right: max(12px, calc(env(safe-area-inset-right, 0px) + 8px));
+      padding-left: max(12px, env(safe-area-inset-left, 0px));
+      padding-right: max(12px, env(safe-area-inset-right, 0px));
       display: flex;
-      flex-wrap: wrap;
       justify-content: space-between;
       align-items: center;
       gap: 8px;
@@ -71,60 +96,54 @@
     }
 
     .brand h1 {
-      font-size: 1.05rem;
-      font-weight: 900;
-      letter-spacing: 0.5px;
+      font-size: 1rem;
+      font-weight: 800;
+      letter-spacing: 0.4px;
       color: #fff;
       white-space: nowrap;
-      min-width: 0;
-      overflow: hidden;
-      text-overflow: ellipsis;
     }
 
     .brand .badge {
-      background: #1e293b;
+      background: var(--surface-2);
       color: var(--accent);
-      font-size: 0.65rem;
+      font-size: 0.75rem;
       padding: 2px 6px;
-      border-radius: 4px;
+      border-radius: 6px;
       font-weight: 700;
       white-space: nowrap;
     }
 
     .brand .version-badge {
-      background: rgba(16, 185, 129, 0.15);
+      background: rgba(16, 185, 129, 0.14);
       color: #34d399;
-      border: 1px solid rgba(16, 185, 129, 0.35);
-      font-size: 0.62rem;
+      border: 1px solid rgba(16, 185, 129, 0.3);
+      font-size: 0.75rem;
       padding: 2px 6px;
-      border-radius: 4px;
+      border-radius: 6px;
       font-weight: 600;
       white-space: nowrap;
-      letter-spacing: 0.3px;
-      /* nunca transbordar a tela: encolhe com reticências se faltar espaço */
-      max-width: 100%;
-      min-width: 0;
-      overflow: hidden;
-      text-overflow: ellipsis;
     }
 
     .header-actions {
       display: flex;
       align-items: center;
       gap: 6px;
-      flex-wrap: wrap;
+      flex-shrink: 0;
     }
 
     .status-badge {
-      display: flex;
+      display: inline-flex;
       align-items: center;
-      gap: 5px;
-      font-size: 0.72rem;
-      color: var(--text-dim);
-      background: #0d1527;
-      padding: 4px 8px;
-      border-radius: 6px;
-      border: 1px solid var(--card-border);
+      gap: 6px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: var(--muted);
+      background: var(--surface);
+      padding: 0 10px;
+      min-height: 36px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      white-space: nowrap;
     }
 
     .dot {
@@ -132,113 +151,177 @@
       height: 8px;
       border-radius: 50%;
       background: #64748b;
-      transition: all 0.3s;
+      transition: background 0.25s;
+      flex-shrink: 0;
     }
-    .dot.connected { background: var(--green); box-shadow: 0 0 6px var(--green); }
-    .dot.connecting { background: var(--yellow); box-shadow: 0 0 6px var(--yellow); }
+    .dot.connected { background: var(--ok); }
+    .dot.connecting { background: var(--warn); }
 
     .btn {
       background: var(--accent);
-      color: #070b14;
+      color: #06111d;
       border: none;
-      padding: 6px 10px;
-      border-radius: 6px;
+      padding: 0 14px;
+      min-height: 44px;
+      border-radius: var(--radius-sm);
       font-weight: 700;
-      font-size: 0.75rem;
+      font-size: 0.85rem;
       cursor: pointer;
       display: inline-flex;
       align-items: center;
-      gap: 4px;
+      justify-content: center;
+      gap: 6px;
       white-space: nowrap;
-      transition: transform 0.1s, opacity 0.1s;
+      transition: transform 0.1s, opacity 0.15s;
     }
-    .btn:active { transform: scale(0.96); }
+    .btn:active { transform: scale(0.97); }
+    .btn-sm {
+      min-height: 36px;
+      padding: 0 10px;
+      font-size: 0.78rem;
+    }
     .btn-secondary {
-      background: #1e293b;
+      background: var(--surface-2);
       color: var(--text);
-      border: 1px solid var(--card-border);
+      border: 1px solid var(--border);
     }
     .btn-ai {
-      background: linear-gradient(135deg, #a855f7, #3b82f6);
+      background: linear-gradient(135deg, #8b5cf6, #3b82f6);
       color: #fff;
     }
     .btn-danger {
-      background: var(--red);
+      background: var(--danger);
       color: #fff;
     }
+    .btn-block { width: 100%; }
 
-    /* BARRA DE NAVEGAÇÃO DE ABAS */
-    .tab-bar {
-      background: #080d1a;
-      border-bottom: 1px solid var(--card-border);
-      padding: 0 8px;
-      display: flex;
-      gap: 4px;
-      overflow-x: auto;
-      scrollbar-width: none;
+    /* SUB-ABAS SEGMENTADAS (Exibidas nas seções com múltiplas telas) */
+    .subtab-bar {
+      display: none;
+      gap: 6px;
+      padding: 8px 12px 0;
+      max-width: 760px;
+      width: 100%;
+      margin: 0 auto;
       flex-shrink: 0;
     }
-    .tab-bar::-webkit-scrollbar { display: none; }
-
-    .tab-btn {
-      background: none;
-      border: none;
-      color: var(--text-dim);
-      padding: 8px 10px;
-      font-size: 0.75rem;
+    .subtab-bar.visible { display: flex; }
+    .subtab-btn {
+      flex: 1;
+      min-height: 40px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--muted);
+      border-radius: var(--radius-sm);
+      font-size: 0.8rem;
       font-weight: 700;
       cursor: pointer;
-      display: flex;
-      align-items: center;
-      gap: 4px;
-      border-bottom: 2.5px solid transparent;
-      white-space: nowrap;
-      transition: color 0.15s, border-color 0.15s;
+      transition: background 0.15s, color 0.15s, border-color 0.15s;
     }
-    .tab-btn.active {
+    .subtab-btn.active {
+      background: rgba(56, 189, 248, 0.16);
       color: var(--accent);
-      border-bottom-color: var(--accent);
+      border-color: rgba(56, 189, 248, 0.45);
     }
-    .tab-btn.tab-ai {
-      color: #c084fc;
+
+    /* BARRA DE NAVEGAÇÃO INFERIOR FIXA (5 DESTINOS) */
+    .bottom-nav {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 60;
+      background: rgba(9, 15, 29, 0.96);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border-top: 1px solid var(--border);
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      height: calc(var(--nav-h) + env(safe-area-inset-bottom, 0px));
+      padding-bottom: env(safe-area-inset-bottom, 0px);
+      padding-left: env(safe-area-inset-left, 0px);
+      padding-right: env(safe-area-inset-right, 0px);
     }
-    .tab-btn.tab-ai.active {
-      border-bottom-color: #c084fc;
+    .nav-btn {
+      background: none;
+      border: none;
+      color: var(--muted);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      cursor: pointer;
+      min-height: 44px;
+      padding: 6px 2px;
+      transition: color 0.15s;
+    }
+    .nav-btn svg {
+      width: 22px;
+      height: 22px;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 1.9;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+    .nav-btn.active {
+      color: var(--accent);
+      font-weight: 700;
     }
 
     /* CORPO PRINCIPAL SCROLLÁVEL */
     main {
       flex: 1;
-      padding: 8px;
+      padding: var(--space-2) 12px calc(var(--nav-h) + env(safe-area-inset-bottom, 0px) + 18px);
       overflow-y: auto;
       width: 100%;
-      max-width: 1400px;
+      max-width: 760px;
       margin: 0 auto;
     }
 
     .tab-content { display: none; }
     .tab-content.active { display: block; }
 
+    /* FAIXA DE MODO SIMULAÇÃO */
+    .sim-banner {
+      display: none;
+      background: rgba(245, 158, 11, 0.15);
+      border: 1px solid rgba(245, 158, 11, 0.5);
+      color: #fde68a;
+      padding: 8px 12px;
+      border-radius: var(--radius-sm);
+      font-size: 0.8rem;
+      font-weight: 700;
+      margin-bottom: var(--space-2);
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .sim-banner.visible { display: flex; }
+
     /* SHIFT-LIGHT COMPACTO */
     .shift-light-bar {
       display: flex;
       gap: 4px;
-      padding: 4px 6px;
-      background: #0a0f1d;
-      border-radius: 6px;
-      margin-bottom: 8px;
-      border: 1px solid var(--card-border);
+      padding: 5px 6px;
+      background: var(--surface);
+      border-radius: var(--radius-sm);
+      margin-bottom: var(--space-2);
+      border: 1px solid var(--border);
     }
     .shift-led {
       flex: 1;
       height: 6px;
       background: #1e293b;
-      border-radius: 2px;
+      border-radius: 3px;
       transition: background 0.08s;
     }
-    .shift-led.green-on { background: var(--green); box-shadow: 0 0 6px var(--green); }
-    .shift-led.yellow-on { background: var(--yellow); box-shadow: 0 0 6px var(--yellow); }
-    .shift-led.red-on { background: var(--red); box-shadow: 0 0 8px var(--red); }
+    .shift-led.green-on { background: var(--ok); }
+    .shift-led.yellow-on { background: var(--warn); }
+    .shift-led.red-on { background: var(--danger); }
     .shift-flash { animation: shiftBlink 0.15s infinite alternate; }
 
     @keyframes shiftBlink {
@@ -249,14 +332,14 @@
     /* ALERTA CRÍTICO */
     .alert-banner {
       display: none;
-      background: rgba(239, 68, 68, 0.18);
-      border: 1px solid var(--red);
+      background: rgba(239, 68, 68, 0.16);
+      border: 1px solid var(--danger);
       color: #fca5a5;
-      padding: 8px 12px;
-      border-radius: 6px;
-      font-size: 0.8rem;
+      padding: 10px 12px;
+      border-radius: var(--radius-sm);
+      font-size: 0.85rem;
       font-weight: 700;
-      margin-bottom: 8px;
+      margin-bottom: var(--space-2);
       align-items: center;
       gap: 8px;
       animation: alertPulse 1.2s infinite;
@@ -265,31 +348,132 @@
 
     @keyframes alertPulse {
       0%, 100% { opacity: 1; }
-      50% { opacity: 0.6; }
+      50% { opacity: 0.65; }
     }
 
-    /* =========================================================================
-       LAYOUT RESPONSIVO INTELIGENTE DO DASHBOARD (VERTICAL E HORIZONTAL)
-       ========================================================================= */
+    /* UTILITÁRIOS DE LAYOUT */
+    .row-between {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      width: 100%;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .row-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .section-title {
+      font-size: 1.05rem;
+      font-weight: 800;
+      color: #fff;
+    }
+    .section-sub {
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+    .helper-text {
+      font-size: 0.75rem;
+      color: var(--muted);
+      margin-top: 4px;
+    }
 
-    /* PADRÃO CELULAR VERTICAL (PORTRAIT) */
+    /* PAINEL EXPANSÍVEL DE DIAGNÓSTICO BLE */
+    .ble-details {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      margin-bottom: var(--space-2);
+      overflow: hidden;
+    }
+    .ble-details summary {
+      list-style: none;
+      cursor: pointer;
+      min-height: 44px;
+      padding: 8px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: var(--muted);
+    }
+    .ble-details summary::-webkit-details-marker { display: none; }
+    .ble-summary-left {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .ble-summary-hint {
+      font-size: 0.75rem;
+      color: var(--accent);
+      font-weight: 600;
+    }
+    .telemetry-bar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: #080e1a;
+      border-top: 1px solid var(--border);
+      padding: 10px 12px;
+      font-size: 0.75rem;
+      color: var(--muted);
+      flex-wrap: wrap;
+    }
+    .telemetry-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .telemetry-tag {
+      font-weight: 700;
+      color: var(--muted);
+    }
+    .telemetry-live {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      color: var(--accent);
+      font-weight: 700;
+    }
+    .telemetry-hex {
+      flex: 1 1 160px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .mode-pill {
+      min-height: 36px;
+      padding: 0 10px;
+      font-size: 0.75rem;
+      font-weight: 700;
+      border-radius: 6px;
+      background: #0f172a;
+      color: var(--accent);
+      border: 1px solid rgba(56, 189, 248, 0.45);
+      cursor: pointer;
+    }
+
+    /* DASHBOARD MOBILE-FIRST (RETRATO) */
     .dashboard-layout {
       display: flex;
       flex-direction: column;
-      gap: 8px;
+      gap: var(--space-2);
     }
 
     .gauges-row {
       display: grid;
       grid-template-columns: 1fr 1fr;
-      gap: 8px;
+      gap: var(--space-2);
     }
 
     .card {
-      background: var(--card-bg);
-      border: 1px solid var(--card-border);
-      border-radius: 10px;
-      padding: 10px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 12px;
       display: flex;
       flex-direction: column;
       align-items: center;
@@ -297,14 +481,17 @@
       position: relative;
       min-width: 0;
     }
+    .card-stretch {
+      align-items: stretch;
+      gap: 10px;
+    }
 
     .card-title {
-      font-size: 0.65rem;
-      text-transform: uppercase;
-      letter-spacing: 0.5px;
-      color: var(--text-dim);
-      font-weight: 800;
-      margin-bottom: 4px;
+      font-size: 0.75rem;
+      letter-spacing: 0.3px;
+      color: var(--muted);
+      font-weight: 700;
+      margin-bottom: 6px;
       align-self: flex-start;
       white-space: nowrap;
       overflow: hidden;
@@ -312,18 +499,17 @@
       width: 100%;
     }
 
-    /* GAUGES FLUIDOS COM ASPECT-RATIO */
+    /* GAUGES FLUIDOS */
     .gauge-wrapper {
       position: relative;
       width: 100%;
-      max-width: 160px;
+      max-width: 158px;
       aspect-ratio: 1 / 1;
       display: flex;
       align-items: center;
       justify-content: center;
       margin: 0 auto;
     }
-
     .gauge-svg {
       width: 100%;
       height: 100%;
@@ -331,19 +517,19 @@
     }
     .gauge-bg {
       fill: none;
-      stroke: #1e293b;
-      stroke-width: 14;
+      stroke: #1b283f;
+      stroke-width: 13;
     }
     .gauge-fill {
       fill: none;
       stroke: var(--accent);
-      stroke-width: 14;
+      stroke-width: 13;
       stroke-dasharray: 565;
       stroke-dashoffset: 565;
       stroke-linecap: round;
       transition: stroke-dashoffset 0.08s linear;
     }
-
+    .gauge-fill-green { stroke: var(--ok); }
     .gauge-center {
       position: absolute;
       text-align: center;
@@ -353,38 +539,38 @@
       justify-content: center;
     }
     .gauge-val {
-      font-size: 1.8rem;
-      font-weight: 900;
+      font-size: 1.9rem;
+      font-weight: 800;
       color: #fff;
       line-height: 1;
     }
     .gauge-unit {
-      font-size: 0.65rem;
-      color: var(--text-dim);
-      font-weight: 700;
-      margin-top: 2px;
+      font-size: 0.75rem;
+      color: var(--muted);
+      font-weight: 600;
+      margin-top: 3px;
     }
 
-    /* GRADE DE MÉTRICAS CENTRAIS (TILES) */
+    /* GRADE DE MÉTRICAS (2 COLUNAS) */
     .metrics-grid {
       display: grid;
       grid-template-columns: repeat(2, 1fr);
-      gap: 6px;
+      gap: 8px;
     }
-
     .metric-tile {
-      background: var(--card-bg);
-      border: 1px solid var(--card-border);
-      border-radius: 8px;
-      padding: 8px 10px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 10px 12px;
       display: flex;
       flex-direction: column;
       justify-content: space-between;
       min-width: 0;
     }
+    .metric-tile-full { grid-column: 1 / -1; }
     .metric-header {
-      font-size: 0.68rem;
-      color: var(--text-dim);
+      font-size: 0.75rem;
+      color: var(--muted);
       font-weight: 700;
       white-space: nowrap;
       overflow: hidden;
@@ -394,27 +580,29 @@
       display: flex;
       align-items: baseline;
       justify-content: space-between;
-      margin-top: 4px;
+      gap: 4px;
+      margin-top: 6px;
     }
     .metric-big {
-      font-size: 1.25rem;
-      font-weight: 900;
+      font-size: 1.45rem;
+      font-weight: 800;
       color: #fff;
-      line-height: 1;
+      line-height: 1.05;
     }
     .metric-sub {
-      font-size: 0.62rem;
-      color: var(--text-dim);
-      font-weight: 600;
+      font-size: 0.75rem;
+      color: var(--muted);
+      font-weight: 500;
+      margin-top: 3px;
     }
 
     .bar-wrap {
       width: 100%;
-      height: 5px;
-      background: #1e293b;
-      border-radius: 3px;
+      height: 7px;
+      background: #1b283f;
+      border-radius: 4px;
       overflow: hidden;
-      margin-top: 5px;
+      margin-top: 6px;
     }
     .bar-fill {
       height: 100%;
@@ -423,106 +611,83 @@
       transition: width 0.15s ease;
     }
 
-    /* =========================================================================
-       MODO HORIZONTAL (LANDSCAPE CELULAR & CENTRAL K2401 1024x600)
-       ========================================================================= */
-    @media (orientation: landscape) and (min-width: 540px) {
-      header {
-        padding-top: max(8px, env(safe-area-inset-top, 0px));
-        padding-bottom: 8px;
-      }
-      body {
-        height: 100vh;
-        overflow: hidden;
-      }
-      main {
-        overflow-y: auto;
-        height: calc(100vh - 80px);
-        padding: 6px 12px;
-      }
-      .dashboard-layout {
-        display: grid;
-        grid-template-columns: 1fr 1.3fr 1fr;
-        align-items: stretch;
-        gap: 8px;
-        height: 100%;
-      }
-      .gauges-row {
-        display: contents;
-      }
-      .gauge-wrapper {
-        max-width: 140px;
-      }
-      .gauge-val {
-        font-size: 1.6rem;
-      }
-      .metrics-grid {
-        grid-template-columns: repeat(2, 1fr);
-        height: 100%;
-        align-content: stretch;
-      }
-      .metric-tile {
-        padding: 6px 8px;
-      }
-      .metric-big {
-        font-size: 1.15rem;
-      }
-    }
-
-    /* SE TELA FOR GRANDE (K2401 1024x600 ou Tablets) */
-    @media (orientation: landscape) and (min-width: 900px) {
-      .gauge-wrapper {
-        max-width: 190px;
-      }
-      .gauge-val {
-        font-size: 2.2rem;
-      }
-      .metric-big {
-        font-size: 1.4rem;
-      }
-    }
-
-    /* GRID DE MÓDULOS (2 COLUNAS RESPONSIVAS) */
+    /* GRID DE MÓDULOS */
     .module-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      grid-template-columns: 1fr;
       gap: 8px;
     }
-
+    @media (min-width: 390px) {
+      .module-grid-2 { grid-template-columns: repeat(2, 1fr); }
+    }
     .stat-card {
-      background: #0b1120;
-      border: 1px solid var(--card-border);
+      background: #0a111f;
+      border: 1px solid var(--border);
       padding: 12px;
-      border-radius: 8px;
+      border-radius: var(--radius-sm);
       display: flex;
       flex-direction: column;
-      gap: 3px;
+      gap: 4px;
     }
-    .stat-card .label { font-size: 0.68rem; color: var(--text-dim); text-transform: uppercase; font-weight: 700; }
-    .stat-card .num { font-size: 1.5rem; font-weight: 900; color: #fff; line-height: 1.1; }
+    .stat-card-accent { border-color: rgba(56, 189, 248, 0.45); }
+    .stat-card-ok { border-color: rgba(16, 185, 129, 0.45); }
+    .stat-card .label {
+      font-size: 0.75rem;
+      color: var(--muted);
+      font-weight: 700;
+    }
+    .stat-card .num {
+      font-size: 1.5rem;
+      font-weight: 800;
+      color: #fff;
+      line-height: 1.15;
+    }
+    .stat-card .num-sm {
+      font-size: 1.05rem;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      word-break: break-all;
+    }
+
+    .extended-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+    }
+    .extended-grid .stat-card .num { font-size: 1.15rem; }
 
     /* OSCILOSCÓPIO */
     .chart-box {
       width: 100%;
-      height: 140px;
+      height: 180px;
       background: #070c18;
-      border-radius: 8px;
-      border: 1px solid var(--card-border);
-      margin-top: 8px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
       position: relative;
     }
     canvas { width: 100%; height: 100%; display: block; }
+    .o2-legend {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.75rem;
+      color: var(--muted);
+    }
+    .o2-val {
+      font-size: 1.05rem;
+      font-weight: 800;
+      color: var(--accent);
+    }
 
     /* PAINEL MECÂNICO IA */
     .ai-panel {
       display: flex;
       flex-direction: column;
+      align-items: stretch;
       gap: 10px;
     }
     .ai-settings-drawer {
-      background: #0b1120;
-      border: 1px solid var(--card-border);
-      border-radius: 8px;
+      background: #0a111f;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
       padding: 12px;
       display: none;
     }
@@ -531,32 +696,60 @@
     .input-group {
       display: flex;
       flex-direction: column;
-      gap: 4px;
-      margin-bottom: 8px;
+      gap: 5px;
+      margin-bottom: 10px;
     }
     .input-group label {
-      font-size: 0.7rem;
+      font-size: 0.78rem;
       font-weight: 700;
-      color: var(--text-dim);
+      color: var(--muted);
     }
     .input-field {
       background: #070b14;
-      border: 1px solid var(--card-border);
+      border: 1px solid var(--border);
       color: #fff;
-      padding: 8px 10px;
-      border-radius: 6px;
-      font-size: 0.8rem;
+      padding: 10px 12px;
+      min-height: 44px;
+      border-radius: var(--radius-sm);
+      font-size: 0.9rem;
       outline: none;
       width: 100%;
     }
     .input-field:focus { border-color: var(--purple); }
-
-    .ai-bubble {
-      background: #0a0f1d;
-      border: 1px solid #1e293b;
-      border-radius: 8px;
-      padding: 12px;
+    .input-price {
+      width: 78px;
+      min-height: 40px;
+      background: #070b14;
+      border: 1px solid var(--border);
+      color: #fff;
+      padding: 6px 8px;
+      border-radius: var(--radius-sm);
       font-size: 0.85rem;
+      text-align: right;
+    }
+
+    .ai-sensor-strip {
+      background: #080e1a;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 8px 10px;
+      font-size: 0.78rem;
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 6px;
+      width: 100%;
+    }
+    .ai-badge {
+      font-size: 0.75rem;
+      color: #c084fc;
+      font-weight: 700;
+    }
+    .ai-bubble {
+      background: #0a101d;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 12px;
+      font-size: 0.9rem;
       line-height: 1.5;
       color: #e2e8f0;
       white-space: pre-wrap;
@@ -566,34 +759,54 @@
     /* DTC ITEM */
     .dtc-row {
       background: #090e1a;
-      border-left: 3px solid var(--red);
-      padding: 10px 12px;
-      border-radius: 0 6px 6px 0;
-      margin-bottom: 6px;
+      border-left: 4px solid var(--danger);
+      padding: 12px;
+      border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+      margin-bottom: 8px;
     }
-    .dtc-row.clean { border-left-color: var(--green); }
+    .dtc-row.clean { border-left-color: var(--ok); }
     .dtc-code { font-size: 0.95rem; font-weight: 800; color: #fff; }
-    .dtc-desc { font-size: 0.75rem; color: var(--text-dim); margin-top: 2px; }
+    .dtc-desc { font-size: 0.8rem; color: var(--muted); margin-top: 3px; }
 
-    /* MODAL DE STATUS E NOTIFICAÇÃO TOAST VISÍVEL */
+    /* NOTAS E AVISOS */
+    .info-box {
+      background: rgba(148, 163, 184, 0.08);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 10px 12px;
+      font-size: 0.82rem;
+      color: var(--muted);
+      line-height: 1.45;
+    }
+    .disclaimer-text {
+      font-size: 0.75rem;
+      color: var(--muted);
+      line-height: 1.4;
+      border-top: 1px solid var(--border);
+      padding-top: 8px;
+    }
+
+    /* TOAST ACIMA DA BARRA INFERIOR FIXA */
     .toast-popup {
       position: fixed;
-      bottom: 24px;
+      bottom: calc(var(--nav-h) + env(safe-area-inset-bottom, 0px) + 14px);
       left: 50%;
       transform: translateX(-50%) translateY(140px);
       background: #111827;
       color: #fff;
-      padding: 14px 18px;
-      border-radius: 12px;
+      padding: 14px 16px;
+      border-radius: var(--radius);
       border: 1px solid var(--accent);
-      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.85);
-      font-size: 0.82rem;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.8);
+      font-size: 0.84rem;
       line-height: 1.45;
-      max-width: 92%;
-      width: 400px;
+      max-width: calc(100% - 24px);
+      width: 420px;
+      max-height: 70vh;
+      overflow-y: auto;
       z-index: 99999;
       opacity: 0;
-      transition: all 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+      transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.25s;
       display: flex;
       flex-direction: column;
       gap: 6px;
@@ -604,54 +817,46 @@
       opacity: 1;
       pointer-events: auto;
     }
-    .toast-popup.error {
-      border-color: var(--red);
-      background: #230b0b;
-    }
-    .toast-popup.success {
-      border-color: var(--green);
-      background: #062217;
-    }
-    .toast-popup.warning {
-      border-color: var(--yellow);
-      background: #261c06;
-    }
+    .toast-popup.error { border-color: var(--danger); background: #230b0b; }
+    .toast-popup.success { border-color: var(--ok); background: #062217; }
+    .toast-popup.warning { border-color: var(--warn); background: #261c06; }
     .toast-header {
       font-weight: 800;
-      font-size: 0.9rem;
+      font-size: 0.92rem;
       display: flex;
       justify-content: space-between;
       align-items: center;
     }
     .toast-close {
       cursor: pointer;
-      color: var(--text-dim);
+      color: var(--muted);
       font-size: 1.2rem;
       border: none;
       background: none;
-      padding: 0 4px;
-      line-height: 1;
+      min-width: 36px;
+      min-height: 36px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
     }
 
-    /* SEÇÃO INFERIOR DO DASHBOARD (COMPUTADOR DE BORDO & SAÚDE RÁPIDA IA) */
+    /* SEÇÃO INFERIOR DO DASHBOARD */
     .dash-bottom-section {
       display: flex;
       flex-direction: column;
-      gap: 10px;
-      margin-top: 10px;
+      gap: var(--space-2);
+      margin-top: var(--space-2);
       width: 100%;
     }
-
     .health-ai-card {
-      background: linear-gradient(135deg, #0d1527 0%, #080d19 100%);
-      border: 1px solid #1e293b;
-      border-radius: 10px;
-      padding: 10px 14px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 12px;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 12px;
-      box-shadow: 0 4px 15px rgba(0, 0, 0, 0.4);
+      gap: 10px;
     }
     .health-status-box {
       display: flex;
@@ -660,26 +865,18 @@
       min-width: 0;
     }
     .health-pulse {
-      width: 12px;
-      height: 12px;
+      width: 11px;
+      height: 11px;
       border-radius: 50%;
-      background: var(--green);
-      box-shadow: 0 0 10px var(--green);
+      background: var(--ok);
       flex-shrink: 0;
       animation: pulseAnim 2s infinite;
     }
-    .health-pulse.warn {
-      background: var(--yellow);
-      box-shadow: 0 0 10px var(--yellow);
-    }
-    .health-pulse.danger {
-      background: var(--red);
-      box-shadow: 0 0 10px var(--red);
-    }
+    .health-pulse.warn { background: var(--warn); }
+    .health-pulse.danger { background: var(--danger); }
     @keyframes pulseAnim {
-      0% { transform: scale(0.95); opacity: 0.8; }
-      50% { transform: scale(1.2); opacity: 1; }
-      100% { transform: scale(0.95); opacity: 0.8; }
+      0%, 100% { transform: scale(0.95); opacity: 0.8; }
+      50% { transform: scale(1.18); opacity: 1; }
     }
     .health-info {
       display: flex;
@@ -687,37 +884,34 @@
       min-width: 0;
     }
     .health-title {
-      font-size: 0.82rem;
-      font-weight: 800;
+      font-size: 0.86rem;
+      font-weight: 700;
       color: #fff;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
     }
     .health-subtitle {
-      font-size: 0.68rem;
-      color: var(--text-dim);
+      font-size: 0.75rem;
+      color: var(--muted);
     }
     .btn-quick-ai {
-      background: linear-gradient(135deg, #8b5cf6 0%, #6366f1 100%);
+      background: linear-gradient(135deg, #7c3aed, #4f46e5);
       color: #fff;
       border: none;
-      border-radius: 8px;
-      padding: 7px 12px;
-      font-size: 0.75rem;
+      border-radius: var(--radius-sm);
+      padding: 0 12px;
+      min-height: 44px;
+      font-size: 0.82rem;
       font-weight: 700;
-      display: flex;
+      display: inline-flex;
       align-items: center;
       gap: 6px;
       cursor: pointer;
       white-space: nowrap;
-      box-shadow: 0 2px 10px rgba(99, 102, 241, 0.35);
-      transition: all 0.2s ease;
       flex-shrink: 0;
     }
-    .btn-quick-ai:active {
-      transform: scale(0.96);
-    }
+    .btn-quick-ai:active { transform: scale(0.97); }
 
     .trip-grid {
       display: grid;
@@ -725,19 +919,19 @@
       gap: 8px;
     }
     .trip-tile {
-      background: #090f1d;
-      border: 1px solid var(--card-border);
-      border-radius: 8px;
-      padding: 9px 11px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 10px 12px;
       display: flex;
       flex-direction: column;
       justify-content: space-between;
-      min-height: 64px;
+      min-height: 76px;
     }
     .trip-label {
-      font-size: 0.66rem;
+      font-size: 0.75rem;
       font-weight: 700;
-      color: var(--text-dim);
+      color: var(--muted);
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
@@ -746,65 +940,44 @@
       display: flex;
       align-items: baseline;
       gap: 4px;
-      margin-top: 2px;
+      margin-top: 4px;
     }
     .trip-val {
-      font-size: 1.15rem;
-      font-weight: 900;
+      font-size: 1.3rem;
+      font-weight: 800;
       color: #fff;
       line-height: 1.1;
     }
     .trip-unit {
-      font-size: 0.65rem;
+      font-size: 0.75rem;
       font-weight: 700;
       color: var(--accent);
     }
     .trip-sub {
-      font-size: 0.6rem;
-      color: var(--text-dim);
-      margin-top: 2px;
+      font-size: 0.75rem;
+      color: var(--muted);
+      margin-top: 3px;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
     }
 
-    @media (orientation: landscape) and (min-width: 540px) {
-      .dash-bottom-section {
-        margin-top: 8px;
-      }
-      .trip-grid {
-        grid-template-columns: repeat(4, 1fr);
-      }
+    /* SUPORTE BÁSICO PARA PAISAGEM NO CELULAR */
+    @media (orientation: landscape) and (min-width: 600px) {
+      main { max-width: 960px; }
+      .gauges-row { max-width: 440px; margin: 0 auto; width: 100%; }
+      .metrics-grid, .trip-grid { grid-template-columns: repeat(4, 1fr); }
+      .metric-tile-full { grid-column: 1 / -1; }
     }
 
-    /* BARRA DE TELEMETRIA E DIAGNÓSTICO EM TEMPO REAL */
-    .telemetry-bar {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      background: #060a14;
-      border: 1px solid var(--card-border);
-      border-radius: 6px;
-      padding: 4px 8px;
-      font-size: 0.65rem;
-      color: var(--text-dim);
-      margin-top: 4px;
-      margin-bottom: 6px;
-      flex-wrap: wrap;
-    }
-    .telemetry-item {
-      display: inline-flex;
-      align-items: center;
-      gap: 3px;
-    }
-    .telemetry-tag {
-      font-weight: 800;
-      color: #94a3b8;
-    }
-    .telemetry-live {
-      font-family: monospace;
-      color: var(--accent);
-      font-weight: 700;
+    /* RESPEITAR PREFERÊNCIA DE MOVIMENTO REDUZIDO */
+    @media (prefers-reduced-motion: reduce) {
+      .shift-flash, .alert-banner, .health-pulse {
+        animation: none !important;
+      }
+      * {
+        transition-duration: 0.01ms !important;
+      }
     }
   </style>
 </head>
@@ -813,44 +986,38 @@
   <!-- CABEÇALHO COMPACTO -->
   <header>
     <div class="brand">
-      <h1>🏎️ MULTCAR</h1>
-      <span class="badge">Prisma 1.4</span>
-      <span class="badge version-badge" id="appVersionBadge" title="Multcar Pro v1.6.12 — revisão geral: consumo, VIN, DTC, ISO-TP, reconexão e viagem">v1.6.12 • 25/12</span>
+      <h1>MULTCAR</h1>
+      <span class="badge version-badge" id="appVersionBadge" title="Multcar Pro v1.7.0 — redesign mobile-first Galaxy A56">v1.7.0</span>
     </div>
     <div class="header-actions">
-      <div class="status-badge">
+      <div class="status-badge" aria-live="polite">
         <span class="dot" id="connDot"></span>
         <span id="connText">Off</span>
       </div>
-      <button class="btn btn-secondary" id="btnInstallPwa" style="display: none;">📲 Instalar</button>
-      <button class="btn btn-secondary" id="btnSimulate">▶ Simular</button>
-      <button class="btn" id="btnConnectBle">📡 Conectar</button>
+      <button class="btn btn-secondary btn-sm" id="btnInstallPwa" style="display: none;" aria-label="Instalar aplicativo">Instalar</button>
+      <button class="btn btn-secondary btn-sm" id="btnSimulate" aria-label="Alternar modo simulação">Simular</button>
+      <button class="btn btn-sm" id="btnConnectBle" aria-label="Conectar ao adaptador Bluetooth AD10">Conectar</button>
     </div>
   </header>
 
-  <!-- ABAS DE NAVEGAÇÃO HORIZONTAL (ROLAGEM SUAVE) -->
-  <div class="tab-bar">
-    <button class="tab-btn active" data-tab="tabDashboard">📊 Painel</button>
-    <button class="tab-btn tab-ai" data-tab="tabAiMechanic">🤖 Mecânico IA</button>
-    <button class="tab-btn" data-tab="tabPerformance">⏱️ 0 a 100</button>
-    <button class="tab-btn" data-tab="tabBattery">🔋 Bateria</button>
-    <button class="tab-btn" data-tab="tabTrip">⛽ Consumo</button>
-    <button class="tab-btn" data-tab="tabOscilloscope">🔬 Sonda</button>
-    <button class="tab-btn" data-tab="tabDiagnostics">🛠️ Falhas DTC</button>
-    <button class="tab-btn" data-tab="tabVehicleInfo">📋 Veículo</button>
-    <button class="tab-btn" data-tab="tabExtended">📈 Dados</button>
-  </div>
+  <!-- SUB-ABAS SEGMENTADAS (DIAGNÓSTICO / DESEMPENHO / MAIS) -->
+  <div class="subtab-bar" id="subtabBar" role="tablist" aria-label="Seções internas"></div>
 
   <main>
-    <!-- Alerta Térmico -->
-    <div class="alert-banner" id="alertBanner">
-      🚨 <strong>PERIGO DE SUPERAQUECIMENTO:</strong> Água > 105°C! Pare com segurança.
+    <!-- Faixa inconfundível de Modo Simulação -->
+    <div class="sim-banner" id="simBanner" role="status" aria-live="polite">
+      <span>MODO SIMULAÇÃO — dados fictícios</span>
     </div>
 
-    <!-- ==================== ABA 1: PAINEL AO VIVO (RESPONSIVO) ==================== -->
+    <!-- Alerta Térmico -->
+    <div class="alert-banner" id="alertBanner" role="alert">
+      <strong>ALERTA:</strong> Água acima de 105°C. Pare com segurança.
+    </div>
+
+    <!-- ==================== ABA 1: PAINEL AO VIVO ==================== -->
     <div class="tab-content active" id="tabDashboard">
       <!-- Régua Shift-Light Compacta -->
-      <div class="shift-light-bar" id="shiftLightBar">
+      <div class="shift-light-bar" id="shiftLightBar" aria-hidden="true">
         <div class="shift-led" id="led1"></div>
         <div class="shift-led" id="led2"></div>
         <div class="shift-led" id="led3"></div>
@@ -863,56 +1030,58 @@
         <div class="shift-led" id="led10"></div>
       </div>
 
-      <!-- Barra de Telemetria e Diagnóstico de Conexão -->
-      <div class="telemetry-bar" id="telemetryBar" onclick="showBleDiagnosticInfo()" style="cursor: pointer;" title="Toque para ver diagnóstico BLE completo ou alternar modo OBD">
-        <div class="telemetry-item">
-          <span class="telemetry-tag">CAN:</span>
-          <span id="telemetryCanStatus" style="color: var(--yellow);">Aguardando</span>
-        </div>
-        <div class="telemetry-item">
-          <span class="telemetry-tag">TX:</span>
-          <span id="telemetryTxCount" class="telemetry-live">0</span>
-        </div>
-        <div class="telemetry-item">
-          <span class="telemetry-tag">RX:</span>
-          <span id="telemetryRxCount" class="telemetry-live">0</span>
-        </div>
-        <div class="telemetry-item">
-          <button class="btn btn-secondary" id="btnToggleObdMode" onclick="event.stopPropagation(); toggleObdMode();" style="padding: 2px 6px; font-size: 0.68rem; font-weight: 700; border-radius: 4px; background: #0f172a; color: #38bdf8; border: 1px solid #38bdf8;" title="Toque para alternar entre AD10 Nativo e ELM327 Universal">
-            ⚡ <span id="lblObdMode">AD10 Nativo</span>
+      <!-- Diagnóstico BLE Expansível (recolhido por padrão para limpar o painel) -->
+      <details class="ble-details" id="bleDetailsPanel">
+        <summary>
+          <span class="ble-summary-left">
+            <span>Diagnóstico BLE</span>
+            <span id="telemetryCanStatus" style="color: var(--warn);">Aguardando</span>
+          </span>
+          <span class="ble-summary-hint">Detalhes</span>
+        </summary>
+        <div class="telemetry-bar" id="telemetryBar">
+          <div class="telemetry-item">
+            <span class="telemetry-tag">TX:</span>
+            <span id="telemetryTxCount" class="telemetry-live">0</span>
+          </div>
+          <div class="telemetry-item">
+            <span class="telemetry-tag">RX:</span>
+            <span id="telemetryRxCount" class="telemetry-live">0</span>
+          </div>
+          <button class="mode-pill" id="btnToggleObdMode" type="button" onclick="toggleObdMode();" title="Alternar entre AD10 Nativo e ELM327 Universal">
+            <span id="lblObdMode">AD10 Nativo</span>
           </button>
+          <button class="btn btn-secondary btn-sm" type="button" onclick="showBleDiagnosticInfo();">Log e testes</button>
+          <div class="telemetry-item telemetry-hex">
+            <span class="telemetry-tag">RX Hex:</span>
+            <span id="telemetryLastHex" class="telemetry-live">--</span>
+          </div>
         </div>
-        <div class="telemetry-item" style="flex: 1; min-width: 110px; text-align: right; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">
-          <span class="telemetry-tag">RX Hex:</span>
-          <span id="telemetryLastHex" class="telemetry-live">--</span>
-        </div>
-      </div>
+      </details>
 
       <div class="dashboard-layout">
-        <!-- Mostradores: Linha dupla no vertical / Laterais no horizontal -->
+        <!-- Mostradores: lado a lado no retrato -->
         <div class="gauges-row">
-          <!-- RPM -->
           <div class="card">
-            <div class="card-title">RPM (Giro)</div>
+            <div class="card-title">RPM</div>
             <div class="gauge-wrapper">
-              <svg class="gauge-svg" viewBox="0 0 200 200">
+              <svg class="gauge-svg" viewBox="0 0 200 200" aria-hidden="true">
                 <circle class="gauge-bg" cx="100" cy="100" r="90" />
                 <circle class="gauge-fill" id="rpmFill" cx="100" cy="100" r="90" />
               </svg>
               <div class="gauge-center">
                 <div class="gauge-val" id="rpmVal">0</div>
-                <div class="gauge-unit">RPM</div>
+                <div class="gauge-unit">rpm</div>
               </div>
             </div>
           </div>
 
-          <!-- Velocidade Real -->
           <div class="card">
             <div class="card-title">Velocidade</div>
             <div class="gauge-wrapper">
-              <svg class="gauge-svg" viewBox="0 0 200 200">
+              <svg class="gauge-svg" viewBox="0 0 200 200" aria-hidden="true">
                 <circle class="gauge-bg" cx="100" cy="100" r="90" />
-                <circle class="gauge-fill" id="speedFill" cx="100" cy="100" r="90" style="stroke: var(--green);" />
+                <circle class="gauge-fill gauge-fill-green" id="speedFill" cx="100" cy="100" r="90" />
               </svg>
               <div class="gauge-center">
                 <div class="gauge-val" id="speedVal">0</div>
@@ -922,11 +1091,10 @@
           </div>
         </div>
 
-        <!-- Métricas Centrais em Tiles Compactos -->
+        <!-- Métricas Centrais em Tiles -->
         <div class="metrics-grid">
-          <!-- Temp. Água -->
           <div class="metric-tile">
-            <div class="metric-header">🌡️ Arrefecimento</div>
+            <div class="metric-header">Arrefecimento</div>
             <div class="metric-body">
               <span class="metric-big" id="tempVal">--</span>
               <span class="metric-sub">°C</span>
@@ -934,41 +1102,37 @@
             <div class="metric-sub" id="tempStatus">Ideal: 88-98°C</div>
           </div>
 
-          <!-- Tensão Bateria -->
           <div class="metric-tile">
-            <div class="metric-header">⚡ Alternador/Bateria</div>
+            <div class="metric-header">Bateria / Alt.</div>
             <div class="metric-body">
               <span class="metric-big" id="voltVal">--</span>
               <span class="metric-sub">V</span>
             </div>
-            <div class="metric-sub" id="battStatus">Aguardando...</div>
+            <div class="metric-sub" id="battStatus">Aguardando ECU</div>
           </div>
 
-          <!-- Pressão Coletor (MAP) -->
           <div class="metric-tile">
-            <div class="metric-header">🫁 Vácuo MAP</div>
+            <div class="metric-header">Pressão MAP</div>
             <div class="metric-body">
               <span class="metric-big" id="mapVal">--</span>
               <span class="metric-sub">kPa</span>
             </div>
-            <div class="metric-sub">Pressão Admissão</div>
+            <div class="metric-sub">Coletor admissão</div>
           </div>
 
-          <!-- Adaptação Flex (LTFT) -->
           <div class="metric-tile">
-            <div class="metric-header">⛽ Mistura Flex (LTFT)</div>
+            <div class="metric-header">Mistura LTFT</div>
             <div class="metric-body">
               <span class="metric-big" id="ltftVal">0.0%</span>
-              <span class="metric-sub">Trim</span>
+              <span class="metric-sub">trim</span>
             </div>
-            <div class="metric-sub">Adaptação Combustível</div>
+            <div class="metric-sub">Adaptação Flex</div>
           </div>
 
-          <!-- Carga do Motor (Ocupa largura total na grade de tiles) -->
-          <div class="metric-tile" style="grid-column: 1 / -1;">
-            <div style="display: flex; justify-content: space-between; align-items: center;">
-              <span class="metric-header">Carga do Motor</span>
-              <span class="metric-big" style="font-size: 0.95rem;" id="loadVal">0%</span>
+          <div class="metric-tile metric-tile-full">
+            <div class="row-between">
+              <span class="metric-header">Carga do motor</span>
+              <span class="metric-big" id="loadVal">0%</span>
             </div>
             <div class="bar-wrap">
               <div class="bar-fill" id="loadBar"></div>
@@ -977,58 +1141,51 @@
         </div>
       </div>
 
-      <!-- SEÇÃO INFERIOR: SAÚDE RÁPIDA IA & COMPUTADOR DE BORDO -->
+      <!-- Saúde Rápida & Computador de Bordo -->
       <div class="dash-bottom-section">
-        <!-- Status Rápido do Prisma & Botão Parecer de Voz IA -->
         <div class="health-ai-card">
           <div class="health-status-box">
-            <div class="health-pulse" id="dashHealthPulse"></div>
+            <div class="health-pulse" id="dashHealthPulse" aria-hidden="true"></div>
             <div class="health-info">
               <div class="health-title" id="dashHealthStatus">Injeção GM Delphi OK • 0 Falhas</div>
-              <div class="health-subtitle" id="dashHealthSub">Prisma 1.4 SPE/4 Flex Operacional</div>
+              <div class="health-subtitle" id="dashHealthSub">Prisma 1.4 SPE/4 Flex</div>
             </div>
           </div>
-          <button class="btn-quick-ai" id="btnQuickAiVoice" title="Ouvir parecer do Mecânico IA">
-            <span>🤖</span>
-            <span>Parecer IA</span>
+          <button class="btn-quick-ai" id="btnQuickAiVoice" type="button" aria-label="Ouvir parecer do Mecânico IA">
+            Parecer IA
           </button>
         </div>
 
-        <!-- Computador de Bordo & Dinâmica -->
         <div class="trip-grid">
-          <!-- Consumo Instantâneo -->
           <div class="trip-tile">
-            <div class="trip-label">⛽ Consumo Instantâneo</div>
+            <div class="trip-label">Consumo instantâneo</div>
             <div class="trip-val-row">
               <span class="trip-val" id="dashInstantConsumption">0.0</span>
               <span class="trip-unit" id="dashConsumptionUnit">km/L</span>
             </div>
-            <div class="trip-sub" id="dashTripFuelType">Marcha Lenta: L/h • Estrada: km/L</div>
+            <div class="trip-sub" id="dashTripFuelType">Lenta: L/h • Estrada: km/L</div>
           </div>
 
-          <!-- Posição Borboleta TBI -->
           <div class="trip-tile">
-            <div class="trip-label">🎛️ Borboleta (TBI)</div>
+            <div class="trip-label">Borboleta (TBI)</div>
             <div class="trip-val-row">
               <span class="trip-val" id="dashThrottleVal">0%</span>
             </div>
-            <div class="bar-wrap" style="height: 5px; margin-top: 4px;">
-              <div class="bar-fill" id="dashThrottleBar" style="width: 0%; background: var(--accent);"></div>
+            <div class="bar-wrap">
+              <div class="bar-fill" id="dashThrottleBar"></div>
             </div>
           </div>
 
-          <!-- Tempo de Funcionamento / Viagem -->
           <div class="trip-tile">
-            <div class="trip-label">⏱️ Tempo em Viagem</div>
+            <div class="trip-label">Tempo em viagem</div>
             <div class="trip-val-row">
               <span class="trip-val" id="dashTripTime">00:00:00</span>
             </div>
-            <div class="trip-sub" id="dashTripSub">Motor em Operação</div>
+            <div class="trip-sub" id="dashTripSub">Sessão atual</div>
           </div>
 
-          <!-- Recorde 0-100 km/h -->
           <div class="trip-tile">
-            <div class="trip-label">🏁 Recorde 0-100</div>
+            <div class="trip-label">Recorde 0–100</div>
             <div class="trip-val-row">
               <span class="trip-val" id="dashBest0to100">-- s</span>
             </div>
@@ -1041,175 +1198,164 @@
     <!-- ==================== ABA 2: MECÂNICO IA MULTI-PROVEDOR ==================== -->
     <div class="tab-content" id="tabAiMechanic">
       <div class="card ai-panel">
-        <div style="display: flex; justify-content: space-between; align-items: center; width: 100%; flex-wrap: wrap; gap: 6px;">
+        <div class="row-between">
           <div>
-            <h2 style="font-size: 1rem; color: #fff;">🤖 Mecânico de Bordo IA</h2>
-            <p style="font-size: 0.72rem; color: var(--text-dim);">Análise preditiva do Prisma 1.4 SPE/4 Flex</p>
+            <h2 class="section-title">Mecânico IA</h2>
+            <p class="section-sub">Análise do Prisma 1.4 SPE/4 Flex</p>
           </div>
-          <div style="display: flex; gap: 6px;">
-            <button class="btn btn-secondary" id="btnToggleAiSettings">⚙️ Provedores</button>
-            <button class="btn btn-ai" id="btnRunAiDiagnosis">⚡ Diagnosticar</button>
+          <div class="row-actions">
+            <button class="btn btn-secondary btn-sm" id="btnToggleAiSettings" type="button">Provedores</button>
+            <button class="btn btn-ai btn-sm" id="btnRunAiDiagnosis" type="button">Diagnosticar</button>
           </div>
         </div>
 
-        <!-- Painel de Configurações de IA -->
         <div class="ai-settings-drawer" id="aiSettingsDrawer">
           <div class="input-group">
-            <label>Provedor de IA:</label>
+            <label for="aiProviderSelect">Provedor de IA</label>
             <select class="input-field" id="aiProviderSelect">
-              <option value="openrouter">🌐 OpenRouter (Modelos Gratuitos) ⭐</option>
-              <option value="groq">⚡ Groq (Llama 3.3 70B - Grátis e Ultrarrápido)</option>
-              <option value="nvidia">🟢 NVIDIA NIM</option>
-              <option value="omniroute">🔀 OmniRoute (configure o endpoint abaixo)</option>
-              <option value="custom">⚙️ Servidor Próprio / Ollama</option>
+              <option value="openrouter">OpenRouter (Modelos Gratuitos)</option>
+              <option value="groq">Groq (Llama 3.3 70B)</option>
+              <option value="nvidia">NVIDIA NIM</option>
+              <option value="omniroute">OmniRoute (configure o endpoint)</option>
+              <option value="custom">Servidor Próprio / Ollama</option>
             </select>
           </div>
 
           <div class="input-group">
-            <label>Chave de API (Salva localmente):</label>
+            <label for="aiApiKeyInput">Chave de API (salva localmente)</label>
             <input type="password" class="input-field" id="aiApiKeyInput" placeholder="Cole sua chave aqui">
           </div>
 
           <div class="input-group">
-            <label>ID do Modelo:</label>
+            <label for="aiModelInput">ID do Modelo</label>
             <input type="text" class="input-field" id="aiModelInput" value="meta-llama/llama-3.3-70b-instruct:free">
           </div>
 
           <div class="input-group">
-            <label>URL Base da API (Endpoint):</label>
+            <label for="aiEndpointInput">URL Base da API (Endpoint)</label>
             <input type="text" class="input-field" id="aiEndpointInput" value="https://openrouter.ai/api/v1/chat/completions">
           </div>
 
-          <button class="btn btn-secondary" id="btnSaveAiSettings" style="width: 100%; justify-content: center; margin-top: 4px;">Salvar Preferências</button>
+          <button class="btn btn-secondary btn-block" id="btnSaveAiSettings" type="button">Salvar preferências</button>
         </div>
 
-        <!-- Resumo dos Sensores Atuais -->
-        <div style="background: #080d1a; border: 1px solid var(--card-border); border-radius: 6px; padding: 6px 10px; font-size: 0.72rem; display: flex; flex-wrap: wrap; gap: 8px; justify-content: space-between; width: 100%;">
+        <div class="ai-sensor-strip">
           <span>Água: <strong id="aiDataTemp">-- °C</strong></span>
           <span>Bateria: <strong id="aiDataVolt">-- V</strong></span>
           <span>MAP: <strong id="aiDataMap">-- kPa</strong></span>
           <span>LTFT: <strong id="aiDataLtft">-- %</strong></span>
         </div>
 
-        <!-- Balão de Resposta da IA -->
-        <div style="width: 100%;">
-          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
-            <span style="font-size: 0.7rem; color: #c084fc; font-weight: 700;" id="aiActiveBadge">⚡ Groq • Llama 3.3 70B</span>
-            <button class="btn btn-secondary" id="btnSpeakAiResponse" style="font-size: 0.7rem; padding: 3px 8px;">🔊 Falar no Carro</button>
-          </div>
-          <div class="ai-bubble" id="aiResponseText">
-Toque em "⚡ Diagnosticar" para que o Mecânico IA avalie todos os sensores do seu Prisma LTZ em tempo real!
-          </div>
+        <div class="row-between">
+          <span class="ai-badge" id="aiActiveBadge">Groq • Llama 3.3 70B</span>
+          <button class="btn btn-secondary btn-sm" id="btnSpeakAiResponse" type="button">Ouvir</button>
         </div>
+        <div class="ai-bubble" id="aiResponseText">Toque em "Diagnosticar" para avaliar os sensores do seu Prisma 1.4 em tempo real.</div>
 
-        <!-- Chat Livre -->
-        <div style="display: flex; gap: 6px; width: 100%;">
-          <input type="text" class="input-field" id="aiQuestionInput" placeholder="Faça uma pergunta ao mecânico...">
-          <button class="btn btn-ai" id="btnSendAiQuestion">Enviar</button>
+        <div class="row-actions">
+          <input type="text" class="input-field" id="aiQuestionInput" placeholder="Pergunte ao mecânico..." aria-label="Pergunta ao mecânico IA">
+          <button class="btn btn-ai" id="btnSendAiQuestion" type="button">Enviar</button>
         </div>
       </div>
     </div>
 
     <!-- ==================== ABA 3: 0 A 100 KM/H ==================== -->
     <div class="tab-content" id="tabPerformance">
-      <div class="card" style="align-items: stretch;">
-        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
-          <h2 style="font-size: 0.95rem; color: #fff;">⏱️ Arrancada 0 a 100 km/h</h2>
-          <button class="btn btn-secondary" id="btnResetTimer">Zerar</button>
+      <div class="card card-stretch">
+        <div class="row-between">
+          <h2 class="section-title">Arrancada 0 a 100 km/h</h2>
+          <button class="btn btn-secondary btn-sm" id="btnResetTimer" type="button">Zerar</button>
         </div>
-        <div class="module-grid">
-          <div class="stat-card" style="border-color: var(--accent);">
+        <div class="module-grid module-grid-2">
+          <div class="stat-card stat-card-accent">
             <div class="label">0 a 60 km/h</div>
             <div class="num" id="time0to60" style="color: var(--accent);">-- s</div>
-            <div style="font-size: 0.65rem; color: var(--text-dim);" id="status0to60">Aguardando largada...</div>
+            <div class="helper-text" id="status0to60">Aguardando largada</div>
           </div>
-          <div class="stat-card" style="border-color: var(--green);">
+          <div class="stat-card stat-card-ok">
             <div class="label">0 a 100 km/h</div>
-            <div class="num" id="time0to100" style="color: var(--green);">-- s</div>
-            <div style="font-size: 0.65rem; color: var(--text-dim);" id="status0to100">Aguardando largada...</div>
+            <div class="num" id="time0to100" style="color: var(--ok);">-- s</div>
+            <div class="helper-text" id="status0to100">Aguardando largada</div>
           </div>
           <div class="stat-card">
-            <div class="label">200m (Velocidade)</div>
+            <div class="label">200m (velocidade)</div>
             <div class="num" id="trapSpeed200m">-- km/h</div>
-            <div style="font-size: 0.65rem; color: var(--text-dim);">Tempo: <span id="time200m">-- s</span></div>
+            <div class="helper-text">Tempo: <span id="time200m">-- s</span></div>
           </div>
           <div class="stat-card">
-            <div class="label">400m (1/4 Milha)</div>
+            <div class="label">400m (1/4 milha)</div>
             <div class="num" id="trapSpeed400m">-- km/h</div>
-            <div style="font-size: 0.65rem; color: var(--text-dim);">Tempo: <span id="time400m">-- s</span></div>
+            <div class="helper-text">Tempo: <span id="time400m">-- s</span></div>
           </div>
         </div>
-        <div style="font-size: 0.75rem; color: var(--yellow); margin-top: 8px; font-weight: 700;" id="perfStatus">
-          Pare o carro no sinal (0 km/h) e pise fundo!
-        </div>
+        <div class="info-box" id="perfStatus">Pare o carro em local seguro (0 km/h) e acelere para iniciar a medição.</div>
       </div>
     </div>
 
     <!-- ==================== ABA 4: BATERIA ==================== -->
     <div class="tab-content" id="tabBattery">
-      <div class="card" style="align-items: stretch;">
-        <h2 style="font-size: 0.95rem; color: #fff; margin-bottom: 8px;">🔋 Teste de Partida (Cranking Health)</h2>
+      <div class="card card-stretch">
+        <h2 class="section-title">Bateria e Partida</h2>
         <div class="module-grid">
           <div class="stat-card">
-            <div class="label">Tensão da ECU</div>
+            <div class="label">Tensão da ECU (PID 0x42)</div>
             <div class="num" id="restVoltage">— (aguardando ECU)</div>
-            <div style="font-size: 0.65rem; color: var(--text-dim);">Repouso: 12.4–12.8V • Motor: 13.5–14.8V</div>
+            <div class="helper-text">Repouso: 12.4–12.8V • Motor: 13.5–14.8V</div>
           </div>
           <div class="stat-card">
-            <div class="label">Queda na Partida</div>
-            <div class="num" id="crankVoltage" style="color: var(--text-dim);">— (sem dado de partida)</div>
-            <div style="font-size: 0.65rem; color: var(--green);">Limite seguro: > 9.5V</div>
+            <div class="label">Queda na partida</div>
+            <div class="num" id="crankVoltage" style="color: var(--muted);">— (sem dado de partida)</div>
+            <div class="helper-text" style="color: var(--ok);">Limite seguro: &gt; 9.5V</div>
           </div>
         </div>
-        <div style="background: rgba(148, 163, 184, 0.08); border: 1px solid var(--card-border); border-radius: 6px; padding: 10px; margin-top: 8px; font-size: 0.8rem; color: var(--text-dim);" id="batteryDiagnostic">
-          ⏳ Aguardando leitura de tensão da ECU (PID 0x42)...
-        </div>
+        <div class="info-box" id="batteryDiagnostic">Aguardando leitura de tensão da ECU (PID 0x42)...</div>
       </div>
     </div>
 
-    <!-- ==================== ABA 5: CONSUMO ==================== -->
+    <!-- ==================== ABA 5: CONSUMO / VIAGEM ==================== -->
     <div class="tab-content" id="tabTrip">
-      <div class="card" style="align-items: stretch;">
-        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
-          <h2 style="font-size: 0.95rem; color: #fff;">⛽ Computador de Bordo</h2>
-          <div style="display: flex; align-items: center; gap: 4px;">
-            <span style="font-size: 0.68rem; color: var(--text-dim);">R$/L:</span>
-            <input type="number" id="fuelPrice" value="5.89" step="0.1" style="width: 55px; background: #070b14; border: 1px solid var(--card-border); color: #fff; padding: 2px 4px; border-radius: 4px; font-size: 0.75rem;">
+      <div class="card card-stretch">
+        <div class="row-between">
+          <h2 class="section-title">Computador de bordo</h2>
+          <div class="row-actions">
+            <label for="fuelPrice" class="helper-text" style="margin-top:0;">R$/L</label>
+            <input type="number" id="fuelPrice" class="input-price" value="5.89" step="0.1" aria-label="Preço do combustível por litro">
           </div>
         </div>
         <div class="module-grid">
           <div class="stat-card">
-            <div class="label">Consumo Instantâneo</div>
+            <div class="label">Consumo instantâneo</div>
             <div class="num" id="instantKml" style="color: var(--accent);">—</div>
-            <div style="font-size: 0.65rem; color: var(--text-dim);">Referência parado: ~0.9 L/h</div>
+            <div class="helper-text">Referência parado: ~0.9 L/h</div>
           </div>
           <div class="stat-card">
-            <div class="label">Consumo Médio</div>
-            <div class="num" id="avgKml" style="color: var(--green);">—</div>
-            <div style="font-size: 0.65rem; color: var(--text-dim);" id="tripDistance">Viagem: 0.00 km</div>
+            <div class="label">Consumo médio</div>
+            <div class="num" id="avgKml" style="color: var(--ok);">—</div>
+            <div class="helper-text" id="tripDistance">Viagem: 0.00 km</div>
           </div>
           <div class="stat-card">
-            <div class="label">Custo da Viagem</div>
-            <div class="num" id="tripCostReais" style="color: var(--yellow);">—</div>
-            <div style="font-size: 0.65rem; color: var(--text-dim);" id="tripFuelUsed">Gasto: 0.00 L</div>
+            <div class="label">Custo estimado da viagem</div>
+            <div class="num" id="tripCostReais" style="color: var(--warn);">—</div>
+            <div class="helper-text" id="tripFuelUsed">Gasto: 0.00 L</div>
           </div>
         </div>
+        <p class="disclaimer-text">Estimativa calculada via Speed-Density (RPM × MAP × LTFT) para o 1.4 SPE/4 Flex; pode variar conforme combustível (gasolina/etanol) e condução.</p>
       </div>
     </div>
 
     <!-- ==================== ABA 6: OSCILOSCÓPIO ==================== -->
     <div class="tab-content" id="tabOscilloscope">
-      <div class="card" style="align-items: stretch;">
-        <div style="display: flex; justify-content: space-between; align-items: center;">
-          <h2 style="font-size: 0.95rem; color: #fff;">🔬 Sonda Lambda 1 (Pré-Cat)</h2>
-          <span style="font-size: 0.95rem; font-weight: 800; color: var(--accent);" id="o2VoltageText">0.65 V</span>
+      <div class="card card-stretch">
+        <div class="row-between">
+          <h2 class="section-title">Sonda Lambda 1 (Pré-Cat)</h2>
+          <span class="o2-val" id="o2VoltageText">0.65 V</span>
         </div>
         <div class="chart-box">
           <canvas id="o2Canvas"></canvas>
         </div>
-        <div style="display: flex; justify-content: space-between; font-size: 0.65rem; color: var(--text-dim); margin-top: 4px;">
+        <div class="o2-legend">
           <span>0.1V (Pobre)</span>
-          <span style="color: var(--green);">0.45V (Estequiométrica)</span>
+          <span style="color: var(--ok);">0.45V (Ideal)</span>
           <span>0.9V (Rico)</span>
         </div>
       </div>
@@ -1217,17 +1363,17 @@ Toque em "⚡ Diagnosticar" para que o Mecânico IA avalie todos os sensores do 
 
     <!-- ==================== ABA 7: FALHAS DTC ==================== -->
     <div class="tab-content" id="tabDiagnostics">
-      <div class="card" style="align-items: stretch;">
-        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
-          <h2 style="font-size: 0.95rem; color: #fff;">🛠️ Scanner de Falhas</h2>
-          <div style="display: flex; gap: 4px;">
-            <button class="btn btn-secondary" id="btnScanDtc">🔍 Varrer</button>
-            <button class="btn btn-danger" id="btnClearDtc">🗑️ Apagar</button>
+      <div class="card card-stretch">
+        <div class="row-between">
+          <h2 class="section-title">Falhas DTC</h2>
+          <div class="row-actions">
+            <button class="btn btn-secondary btn-sm" id="btnScanDtc" type="button">Varrer</button>
+            <button class="btn btn-danger btn-sm" id="btnClearDtc" type="button">Apagar</button>
           </div>
         </div>
         <div id="dtcList">
           <div class="dtc-row clean">
-            <div class="dtc-code" style="color: var(--green);">NENHUMA FALHA ATIVA</div>
+            <div class="dtc-code" style="color: var(--ok);">NENHUMA FALHA ATIVA</div>
             <div class="dtc-desc">Injeção eletrônica Delphi GM sem avarias registradas.</div>
           </div>
         </div>
@@ -1236,62 +1382,86 @@ Toque em "⚡ Diagnosticar" para que o Mecânico IA avalie todos os sensores do 
 
     <!-- ==================== ABA 8: VEÍCULO ==================== -->
     <div class="tab-content" id="tabVehicleInfo">
-      <div class="card" style="align-items: stretch;">
-        <h2 style="font-size: 0.95rem; color: #fff; margin-bottom: 8px;">📋 Identificação da ECU (Modo 09)</h2>
+      <div class="card card-stretch">
+        <h2 class="section-title">Identificação da ECU (Modo 09)</h2>
         <div class="module-grid">
           <div class="stat-card">
-            <div class="label">Chassi Gravado (VIN)</div>
-            <div class="num" id="vehVin" style="font-size: 0.95rem; font-family: monospace; color: var(--accent);">— (lendo da ECU…)</div>
+            <div class="label">Chassi gravado (VIN)</div>
+            <div class="num num-sm" id="vehVin" style="color: var(--accent);">— (lendo da ECU...)</div>
           </div>
           <div class="stat-card">
             <div class="label">Calibração GM (CALID)</div>
-            <div class="num" id="vehCalid" style="font-size: 0.95rem; font-family: monospace; color: var(--green);">— (não lido)</div>
+            <div class="num num-sm" id="vehCalid" style="color: var(--ok);">— (não lido)</div>
           </div>
           <div class="stat-card">
-            <div class="label">Barramento Físico</div>
-            <div class="num" style="font-size: 0.95rem; color: #fff;">CAN 11b / 500k</div>
+            <div class="label">Barramento físico</div>
+            <div class="num num-sm">CAN 11b / 500k</div>
           </div>
         </div>
+        <button class="btn btn-secondary btn-block" type="button" onclick="showBleDiagnosticInfo();">Abrir diagnóstico BLE e logs</button>
       </div>
     </div>
 
-
-    <!-- 📈 ABA DE DADOS ESTENDIDOS -->
+    <!-- ==================== ABA 9: DADOS ESTENDIDOS ==================== -->
     <div class="tab-content" id="tabExtended">
-      <div class="card" style="align-items: stretch;">
-        <h2 style="font-size: 0.95rem; color: #fff; margin-bottom: 4px;">📈 Dados Estendidos (ECU)</h2>
-        <p style="font-size: 0.72rem; color: var(--muted); margin: 0 0 10px 0;">
-          Sensores adicionais lidos do AD10 em tempo real. Toque na aba para acompanhar.
-        </p>
-        <div class="module-grid" id="extendedGrid">
-          <div class="stat-card"><div class="label">Temp. ar admissão (IAT)</div><div class="num" id="extMAF" style="font-size:0.95rem;">--</div></div>
-          <div class="stat-card"><div class="label">Avanço de ignição</div><div class="num" id="extAdv" style="font-size:0.95rem;">--</div></div>
-          <div class="stat-card"><div class="label">Sonda Lambda 1 (B1S1)</div><div class="num" id="extLambda1" style="font-size:0.95rem;">--</div></div>
-          <div class="stat-card"><div class="label">Sonda Lambda 2 (B1S2)</div><div class="num" id="extLambda2" style="font-size:0.95rem;">--</div></div>
-          <div class="stat-card"><div class="label">Nível de combustível</div><div class="num" id="extFuel" style="font-size:0.95rem;">--</div></div>
-          <div class="stat-card"><div class="label">Purga evaporativa</div><div class="num" id="extPurge" style="font-size:0.95rem;">--</div></div>
-          <div class="stat-card"><div class="label">Tensão do módulo</div><div class="num" id="extSysVolt" style="font-size:0.95rem;">--</div></div>
-          <div class="stat-card"><div class="label">Distância desde apagar falhas</div><div class="num" id="extAdvMax" style="font-size:0.95rem;">--</div></div>
-          <div class="stat-card"><div class="label">Pressão do sistema EVAP</div><div class="num" id="extEgr" style="font-size:0.95rem;">--</div></div>
-          <div class="stat-card"><div class="label">Pressão barométrica</div><div class="num" id="extPress" style="font-size:0.95rem;">--</div></div>
-          <div class="stat-card"><div class="label">Carga absoluta</div><div class="num" id="extRefLoad" style="font-size:0.95rem;">--</div></div>
-          <div class="stat-card"><div class="label">Razão ar/comb. comandada</div><div class="num" id="extCmdEgr" style="font-size:0.95rem;">--</div></div>
-          <div class="stat-card"><div class="label">Posição relativa borboleta</div><div class="num" id="extErrEgr" style="font-size:0.95rem;">--</div></div>
-          <div class="stat-card"><div class="label">Temp. ambiente</div><div class="num" id="extAmbTemp" style="font-size:0.95rem;">--</div></div>
-          <div class="stat-card"><div class="label">Borboleta absoluta B</div><div class="num" id="extBayTemp" style="font-size:0.95rem;">--</div></div>
-          <div class="stat-card"><div class="label">Pedal acelerador (E)</div><div class="num" id="extIdle" style="font-size:0.95rem;">--</div></div>
-          <div class="stat-card"><div class="label">Atuador borboleta comandado</div><div class="num" id="extMilTime" style="font-size:0.95rem;">--</div></div>
-          <div class="stat-card"><div class="label">MAF (fluxo de ar)</div><div class="num" id="extMafAlt" style="font-size:0.95rem;">--</div></div>
+      <div class="card card-stretch">
+        <div>
+          <h2 class="section-title">Dados estendidos (PIDs)</h2>
+          <p class="section-sub">Sensores adicionais lidos da ECU em tempo real.</p>
+        </div>
+        <div class="extended-grid" id="extendedGrid">
+          <div class="stat-card"><div class="label">Ar admissão (IAT)</div><div class="num" id="extMAF">--</div></div>
+          <div class="stat-card"><div class="label">Avanço ignição</div><div class="num" id="extAdv">--</div></div>
+          <div class="stat-card"><div class="label">Lambda 1 (B1S1)</div><div class="num" id="extLambda1">--</div></div>
+          <div class="stat-card"><div class="label">Lambda 2 (B1S2)</div><div class="num" id="extLambda2">--</div></div>
+          <div class="stat-card"><div class="label">Nível combustível</div><div class="num" id="extFuel">--</div></div>
+          <div class="stat-card"><div class="label">Purga EVAP</div><div class="num" id="extPurge">--</div></div>
+          <div class="stat-card"><div class="label">Tensão módulo</div><div class="num" id="extSysVolt">--</div></div>
+          <div class="stat-card"><div class="label">Dist. pós-clear</div><div class="num" id="extAdvMax">--</div></div>
+          <div class="stat-card"><div class="label">Pressão EVAP</div><div class="num" id="extEgr">--</div></div>
+          <div class="stat-card"><div class="label">Barométrica</div><div class="num" id="extPress">--</div></div>
+          <div class="stat-card"><div class="label">Carga absoluta</div><div class="num" id="extRefLoad">--</div></div>
+          <div class="stat-card"><div class="label">AFR comandada</div><div class="num" id="extCmdEgr">--</div></div>
+          <div class="stat-card"><div class="label">Borboleta relativa</div><div class="num" id="extErrEgr">--</div></div>
+          <div class="stat-card"><div class="label">Temp. ambiente</div><div class="num" id="extAmbTemp">--</div></div>
+          <div class="stat-card"><div class="label">Borboleta abs. B</div><div class="num" id="extBayTemp">--</div></div>
+          <div class="stat-card"><div class="label">Pedal acelerador E</div><div class="num" id="extIdle">--</div></div>
+          <div class="stat-card"><div class="label">Atuador borboleta</div><div class="num" id="extMilTime">--</div></div>
+          <div class="stat-card"><div class="label">MAF (fluxo de ar)</div><div class="num" id="extMafAlt">--</div></div>
         </div>
       </div>
     </div>
   </main>
 
-  <!-- TOAST / MODAL DE AVISO EM TEMPO REAL (NUNCA FALHA SILENCIOSAMENTE) -->
-  <div id="toastPopup" class="toast-popup">
+  <!-- NAVEGAÇÃO INFERIOR FIXA (5 DESTINOS) -->
+  <nav class="bottom-nav" aria-label="Navegação principal">
+    <button class="nav-btn active" type="button" data-nav="painel" aria-label="Painel" aria-current="page">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 14l4-4"/><path d="M3.34 19a10 10 0 1 1 17.32 0"/></svg>
+      <span>Painel</span>
+    </button>
+    <button class="nav-btn" type="button" data-nav="diagnostico" aria-label="Diagnóstico">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
+      <span>Diagnóstico</span>
+    </button>
+    <button class="nav-btn" type="button" data-nav="desempenho" aria-label="Desempenho">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2"/><path d="M9 2h6"/></svg>
+      <span>Desempenho</span>
+    </button>
+    <button class="nav-btn" type="button" data-nav="viagem" aria-label="Viagem">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg>
+      <span>Viagem</span>
+    </button>
+    <button class="nav-btn" type="button" data-nav="mais" aria-label="Mais">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg>
+      <span>Mais</span>
+    </button>
+  </nav>
+
+  <!-- TOAST / MODAL DE AVISO EM TEMPO REAL -->
+  <div id="toastPopup" class="toast-popup" role="status" aria-live="polite">
     <div class="toast-header">
-      <span id="toastTitle">🛰️ Multcar Status</span>
-      <button class="toast-close" id="btnToastClose">✕</button>
+      <span id="toastTitle">Multcar Status</span>
+      <button class="toast-close" id="btnToastClose" type="button" aria-label="Fechar aviso">✕</button>
     </div>
     <div id="toastMessage">Iniciando...</div>
   </div>
@@ -1326,20 +1496,83 @@ Toque em "⚡ Diagnosticar" para que o Mecânico IA avalie todos os sensores do 
 
     const btnToastClose = document.getElementById('btnToastClose');
     if (btnToastClose) btnToastClose.addEventListener('click', closeToast);
-    // Gerenciador de Abas
-    const tabButtons = document.querySelectorAll('.tab-btn');
+    // Gerenciador de Navegação Mobile-First (5 destinos inferiores + sub-abas)
+    const NAV_GROUPS = {
+      painel:      [{ id: 'tabDashboard', label: 'Painel' }],
+      diagnostico: [
+        { id: 'tabDiagnostics', label: 'Falhas DTC' },
+        { id: 'tabOscilloscope', label: 'Sonda' },
+        { id: 'tabExtended', label: 'Dados PID' }
+      ],
+      desempenho:  [
+        { id: 'tabPerformance', label: '0 a 100' },
+        { id: 'tabBattery', label: 'Bateria' }
+      ],
+      viagem:      [{ id: 'tabTrip', label: 'Viagem' }],
+      mais:        [
+        { id: 'tabVehicleInfo', label: 'Veículo' },
+        { id: 'tabAiMechanic', label: 'Mecânico IA' }
+      ]
+    };
+
+    const navButtons = document.querySelectorAll('.nav-btn');
+    const subtabBar = document.getElementById('subtabBar');
     const tabContents = document.querySelectorAll('.tab-content');
+    const lastTabByGroup = {};
 
-    tabButtons.forEach(btn => {
+    function findNavGroup(tabId) {
+      for (const [group, items] of Object.entries(NAV_GROUPS)) {
+        if (items.some(i => i.id === tabId)) return group;
+      }
+      return 'painel';
+    }
+
+    function renderSubtabs(group, activeTabId) {
+      if (!subtabBar) return;
+      const items = NAV_GROUPS[group] || [];
+      if (items.length <= 1) {
+        subtabBar.classList.remove('visible');
+        subtabBar.innerHTML = '';
+        return;
+      }
+      subtabBar.innerHTML = items.map(item =>
+        `<button type="button" role="tab" class="subtab-btn${item.id === activeTabId ? ' active' : ''}" data-tab="${item.id}" aria-selected="${item.id === activeTabId}">${item.label}</button>`
+      ).join('');
+      subtabBar.classList.add('visible');
+      subtabBar.querySelectorAll('.subtab-btn').forEach(btn => {
+        btn.addEventListener('click', () => switchTab(btn.getAttribute('data-tab')));
+      });
+    }
+
+    function switchTab(tabId) {
+      const target = document.getElementById(tabId);
+      if (!target) return;
+      const group = findNavGroup(tabId);
+      lastTabByGroup[group] = tabId;
+
+      tabContents.forEach(c => c.classList.remove('active'));
+      target.classList.add('active');
+
+      navButtons.forEach(b => {
+        const isActive = b.getAttribute('data-nav') === group;
+        b.classList.toggle('active', isActive);
+        if (isActive) b.setAttribute('aria-current', 'page');
+        else b.removeAttribute('aria-current');
+      });
+
+      renderSubtabs(group, tabId);
+      const mainEl = document.querySelector('main');
+      if (mainEl) mainEl.scrollTop = 0;
+      if (tabId === 'tabOscilloscope') {
+        setTimeout(resizeCanvas, 50);
+      }
+    }
+
+    navButtons.forEach(btn => {
       btn.addEventListener('click', () => {
-        tabButtons.forEach(b => b.classList.remove('active'));
-        tabContents.forEach(c => c.classList.remove('active'));
-
-        btn.classList.add('active');
-        document.getElementById(btn.getAttribute('data-tab')).classList.add('active');
-        if (btn.getAttribute('data-tab') === 'tabOscilloscope') {
-          setTimeout(resizeCanvas, 50);
-        }
+        const group = btn.getAttribute('data-nav');
+        const nextTab = lastTabByGroup[group] || (NAV_GROUPS[group] && NAV_GROUPS[group][0].id) || 'tabDashboard';
+        switchTab(nextTab);
       });
     });
 
@@ -3530,7 +3763,7 @@ Toque em <em>"⚙️ Provedores"</em> e cole sua chave de API (OpenRouter, Groq,
       const can = document.getElementById('telemetryCanStatus')?.textContent || '--';
       const recentLogs = bleLogs.slice(-10).join('<br>');
       const msg = `
-        <strong>Versão do App:</strong> v1.6.12 (Build 25/12 — revisão geral: consumo, VIN, DTC, ISO-TP, proteção TX, reconexão e viagem)<br>
+        <strong>Versão do App:</strong> v1.7.0 (Build 25/12 — redesign mobile-first Galaxy A56, navegação inferior e acessibilidade)<br>
         <strong>Modo OBD Ativo:</strong> ${currentObdMode === 'AD10' ? '⚡ AD10 Nativo (binário 0xAA, cmd BIG-ENDIAN)' : '🔌 ELM327 Universal (AT ASCII)'}<br>
         <strong>Dispositivo:</strong> ${dev}<br>
         <strong>CAN Status:</strong> ${can}<br>
@@ -3896,11 +4129,13 @@ Toque em <em>"⚙️ Provedores"</em> e cole sua chave de API (OpenRouter, Groq,
     let isSimulating = false;
     let simInterval = null;
 
+    const simBanner = document.getElementById('simBanner');
     btnSimulate.addEventListener('click', async () => {
       if (isSimulating) {
         clearInterval(simInterval);
         isSimulating = false;
-        btnSimulate.textContent = '▶ Simular';
+        btnSimulate.textContent = 'Simular';
+        if (simBanner) simBanner.classList.remove('visible');
         if (!isConnectedBle) {
           connDot.className = 'dot';
           connText.textContent = 'Off';
@@ -3914,7 +4149,8 @@ Toque em <em>"⚙️ Provedores"</em> e cole sua chave de API (OpenRouter, Groq,
       }
 
       isSimulating = true;
-      btnSimulate.textContent = '⏹ Parar';
+      btnSimulate.textContent = 'Parar';
+      if (simBanner) simBanner.classList.add('visible');
       connDot.className = 'dot connected';
       connText.textContent = 'Simulando';
 

@@ -417,3 +417,38 @@ MAF alternativo. `setExtended()` atualiza os cards via `EXT_MAP` (PID → id do 
 - **APK:** `Multcar_Pro_v1.6.12.apk`. Validado com `node tools/validate_js.js` e build Gradle OK.
 - **Pendente / não testado no carro:** os mesmos da v1.6.11 + desconexão manual sem reconectar,
   reconexão automática após queda, troca AD10↔ELM327 e simulação com dongle conectado.
+
+---
+
+## 14. 📱 v1.7.0 (25/12/2026) — redesign mobile-first para Galaxy A56 (standalone)
+
+- **Decisão:** foco exclusivo no uso **standalone no celular Samsung Galaxy A56** (retrato como
+  prioridade, sem K2401 / Android Auto).
+- **Backup prévio obrigatório:** `scratch/backups/20261225-222400-pre-redesign-v1.7.0/` (8 arquivos,
+  0 divergências SHA-256) e branch local de segurança `backup/pre-redesign-v1.6.12` em `fde8d1b`.
+- **Navegação inferior fixa (5 destinos):** `Painel`, `Diagnóstico` (`Falhas DTC`, `Sonda`, `Dados PID`),
+  `Desempenho` (`0 a 100`, `Bateria`), `Viagem` e `Mais` (`Veículo`, `Mecânico IA`), usando sub-abas
+  segmentadas e nova função `switchTab(tabId)` com preservação de todos os IDs originais.
+- **Painel e telas secundárias:**
+  - Tokens CSS unificados, `tabular-nums` em números ao vivo e suporte básico a paisagem no celular.
+  - Cabeçalho compacto para 360–412 px, faixa inconfundível `MODO SIMULAÇÃO — dados fictícios`
+    (`#simBanner`) e aviso de estimativa Speed-Density na aba `Viagem`.
+  - `telemetryBar` e `#btnToggleObdMode` (AD10 Nativo / ELM327) recolhidos no painel expansível
+    `Diagnóstico BLE` (`<details>`), mantendo todos os IDs e o modal de logs/testes.
+  - `.toast-popup` reposicionado acima da barra inferior fixa (`env(safe-area-inset-bottom)`) com
+    rolagem interna (`max-height: 70vh`).
+- **Acessibilidade e limpeza:** `style=` inline caiu de `107` para `32`, `font-size` inline de `51`
+  para `0`, fontes `< 12 px` de `31` para `0`, `div onclick` de `1` para `0`, atributos `aria-*` de
+  `0` para `30`, adicionado `@media (prefers-reduced-motion: reduce)` e `:focus-visible`.
+- **Núcleo preservado:** nenhuma alteração na lógica BLE, protocolo AD10, polling, ISO-TP, fórmulas
+  OBD2 ou reconexão; `getElementById` ausentes seguem apenas os 3 opcionais guardados (`aiDataBps`,
+  `aiDataFw`, `telemetryChannels`).
+- **Versões atualizadas:** badge/`showBleDiagnosticInfo` (`v1.7.0`), Service Worker
+  (`multcar-pro-v1.7.0` em ambos os `sw.js`), `multcar-app/android/app/build.gradle`
+  (`versionCode 10`, `versionName "1.7.0"`).
+- **Arquivos:** `multcar-app/www/index.html` (+ espelhos `index.html`, `preview-dashboard.html`),
+  `multcar-app/www/sw.js` (+ espelho `sw.js`), `multcar-app/android/app/build.gradle`,
+  `PLANO_REDESIGN_MOBILE_A56.md`, `ESTADO_MASTER_IA.md`.
+- **Validação / pendências:** validado via `node tools/validate_js.js` (OK) e auditoria de IDs/estilos;
+  APK `Multcar_Pro_v1.7.0.apk` gerado com build Gradle OK (`BUILD SUCCESSFUL`). **Não testado ainda no Galaxy A56 / carro**
+  (conferir visual real em retrato, área segura, barra inferior, toast, conexão AD10 e navegação).
