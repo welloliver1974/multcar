@@ -1001,7 +1001,7 @@
   <header>
     <div class="brand">
       <h1>MULTCAR</h1>
-      <span class="badge version-badge" id="appVersionBadge" title="Multcar Pro v1.7.3 — Mecânico IA (CORS/NVIDIA) e teclado mobile">v1.7.3</span>
+      <span class="badge version-badge" id="appVersionBadge" title="Multcar Pro v1.7.4 — lista de modelos e botão Testar na IA">v1.7.4</span>
     </div>
     <div class="header-actions">
       <div class="status-badge" aria-live="polite">
@@ -1241,7 +1241,15 @@
           </div>
 
           <div class="input-group">
-            <label for="aiModelInput">ID do Modelo</label>
+            <label for="aiModelSelect">Modelo de IA</label>
+            <div style="display:flex;gap:8px;align-items:center;">
+              <select class="input-field" id="aiModelSelect" style="flex:1;min-width:0;"></select>
+              <button class="btn btn-secondary btn-sm" id="btnFetchAiModels" type="button" style="white-space:nowrap;">Listar</button>
+            </div>
+          </div>
+
+          <div class="input-group">
+            <label for="aiModelInput">ID do Modelo (manual ou selecionado)</label>
             <input type="text" class="input-field" id="aiModelInput" value="meta-llama/llama-3.3-70b-instruct:free">
           </div>
 
@@ -1250,7 +1258,11 @@
             <input type="text" class="input-field" id="aiEndpointInput" value="https://openrouter.ai/api/v1/chat/completions">
           </div>
 
-          <button class="btn btn-secondary btn-block" id="btnSaveAiSettings" type="button">Salvar preferências</button>
+          <div style="display:flex;gap:8px;">
+            <button class="btn btn-secondary" id="btnTestAiSettings" type="button" style="flex:1;">Testar</button>
+            <button class="btn btn-ai" id="btnSaveAiSettings" type="button" style="flex:1;">Salvar</button>
+          </div>
+          <div id="aiTestStatus" style="margin-top:8px;font-size:13px;line-height:1.4;color:var(--muted);min-height:18px;word-break:break-word;"></div>
         </div>
 
         <div class="ai-sensor-strip">
@@ -2014,29 +2026,161 @@
     // MECÂNICO IA MULTI-PROVEDOR
     // =========================================================================
     const aiProviderSelect = document.getElementById('aiProviderSelect');
+    const aiModelSelect = document.getElementById('aiModelSelect');
     const aiModelInput = document.getElementById('aiModelInput');
     const aiApiKeyInput = document.getElementById('aiApiKeyInput');
     const aiEndpointInput = document.getElementById('aiEndpointInput');
     const aiSettingsDrawer = document.getElementById('aiSettingsDrawer');
     const btnToggleAiSettings = document.getElementById('btnToggleAiSettings');
     const btnSaveAiSettings = document.getElementById('btnSaveAiSettings');
+    const btnFetchAiModels = document.getElementById('btnFetchAiModels');
+    const btnTestAiSettings = document.getElementById('btnTestAiSettings');
+    const aiTestStatus = document.getElementById('aiTestStatus');
     const btnRunAiDiagnosis = document.getElementById('btnRunAiDiagnosis');
     const aiResponseText = document.getElementById('aiResponseText');
     const aiActiveBadge = document.getElementById('aiActiveBadge');
 
     const PROVIDER_DEFAULTS = {
-      openrouter: { model: 'meta-llama/llama-3.3-70b-instruct:free', endpoint: 'https://openrouter.ai/api/v1/chat/completions', badge: '🌐 OpenRouter ⭐' },
-      groq: { model: 'llama-3.3-70b-versatile', endpoint: 'https://api.groq.com/openai/v1/chat/completions', badge: '⚡ Groq • Llama 3.3 70B' },
-      nvidia: { model: 'meta/llama-3.1-70b-instruct', endpoint: 'https://integrate.api.nvidia.com/v1/chat/completions', badge: '🟢 NVIDIA NIM' },
-      omniroute: { model: 'meta-llama/llama-3.3-70b-instruct:free', endpoint: 'https://omnirouter.housecloud.tec.br/v1/chat/completions', badge: '🔀 OmniRoute (HouseCloud)' },
-      custom: { model: 'llama3', endpoint: 'http://localhost:11434/v1/chat/completions', badge: '⚙️ Servidor Local / Ollama' }
+      openrouter: {
+        model: 'meta-llama/llama-3.3-70b-instruct:free',
+        endpoint: 'https://openrouter.ai/api/v1/chat/completions',
+        badge: '🌐 OpenRouter ⭐',
+        models: [
+          'meta-llama/llama-3.3-70b-instruct:free',
+          'google/gemma-3-27b-it:free',
+          'mistralai/mistral-small-3.1-24b-instruct:free',
+          'qwen/qwen-2.5-72b-instruct:free',
+          'deepseek/deepseek-r1:free'
+        ]
+      },
+      groq: {
+        model: 'llama-3.3-70b-versatile',
+        endpoint: 'https://api.groq.com/openai/v1/chat/completions',
+        badge: '⚡ Groq • Llama 3.3 70B',
+        models: [
+          'llama-3.3-70b-versatile',
+          'llama-3.1-8b-instant',
+          'mixtral-8x7b-32768',
+          'gemma2-9b-it'
+        ]
+      },
+      nvidia: {
+        model: 'meta/llama-3.1-70b-instruct',
+        endpoint: 'https://integrate.api.nvidia.com/v1/chat/completions',
+        badge: '🟢 NVIDIA NIM',
+        models: [
+          'meta/llama-3.1-70b-instruct',
+          'nvidia/nemotron-3.5-super-vl-120b-a12b',
+          'nvidia/nemotron-3.5-lightning-30b-a3b',
+          'nvidia/nemotron-3.5-bolt-e4b',
+          'nvidia/nemotron-3-ultra-550b-a55b',
+          'meta/llama-3.3-70b-instruct'
+        ]
+      },
+      omniroute: {
+        model: 'meta-llama/llama-3.3-70b-instruct:free',
+        endpoint: 'https://omnirouter.housecloud.tec.br/v1/chat/completions',
+        badge: '🔀 OmniRoute (HouseCloud)',
+        models: [
+          'meta-llama/llama-3.3-70b-instruct:free',
+          'gpt-4o-mini',
+          'llama-3.3-70b-versatile'
+        ]
+      },
+      custom: {
+        model: 'llama3',
+        endpoint: 'http://localhost:11434/v1/chat/completions',
+        badge: '⚙️ Servidor Local / Ollama',
+        models: ['llama3', 'qwen2.5', 'mistral', 'gemma2']
+      }
     };
+
+    const dynamicModelsCache = {};
+
+    function populateModelSelect(provider, selectedModel) {
+      const list = dynamicModelsCache[provider] || PROVIDER_DEFAULTS[provider]?.models || [];
+      aiModelSelect.innerHTML = '';
+      list.forEach((m) => {
+        const opt = document.createElement('option');
+        opt.value = m;
+        opt.textContent = m;
+        aiModelSelect.appendChild(opt);
+      });
+      const customOpt = document.createElement('option');
+      customOpt.value = '__custom__';
+      customOpt.textContent = 'Outro (digitar manualmente)';
+      aiModelSelect.appendChild(customOpt);
+      aiModelSelect.value = list.includes(selectedModel) ? selectedModel : '__custom__';
+    }
+
+    function normalizeAiModel(provider, rawModel) {
+      const m = (rawModel || '').trim();
+      if (provider === 'nvidia' && m && !m.includes('/') && m.startsWith('nemotron')) {
+        return `nvidia/${m}`;
+      }
+      return m;
+    }
+
+    function getModelsEndpoint(chatEndpoint) {
+      return (chatEndpoint || '')
+        .trim()
+        .replace(/\/chat\/completions\/?$/i, '/models')
+        .replace(/\/completions\/?$/i, '/models');
+    }
+
+    async function aiHttpRequest({ url, method = 'POST', headers = {}, body = null }) {
+      const capHttp = window.Capacitor?.Plugins?.CapacitorHttp;
+      if (window.Capacitor?.isNativePlatform?.() && capHttp) {
+        const reqOpts = { url, headers };
+        const res = method === 'GET'
+          ? await capHttp.get(reqOpts)
+          : await capHttp.post({ ...reqOpts, data: body });
+        const rawText = typeof res.data === 'string' ? res.data : JSON.stringify(res.data);
+        if (res.status < 200 || res.status >= 300) {
+          throw new Error(`Erro ${res.status}: ${rawText}`);
+        }
+        return typeof res.data === 'string' ? JSON.parse(res.data) : res.data;
+      }
+
+      let res;
+      try {
+        const opts = { method, headers };
+        if (method !== 'GET' && body != null) opts.body = JSON.stringify(body);
+        res = await fetch(url, opts);
+      } catch (fetchErr) {
+        if (window.location.protocol.startsWith('http')) {
+          const proxyRes = await fetch('/api/ai-proxy', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ endpoint: url, method, headers, body })
+          });
+          if (proxyRes.ok) {
+            res = proxyRes;
+          } else {
+            const proxyErr = await proxyRes.text().catch(() => '');
+            throw new Error(proxyErr || `Bloqueio de CORS no navegador ao acessar ${url}. Use o APK atualizado ou outro provedor.`);
+          }
+        } else {
+          throw fetchErr;
+        }
+      }
+      if (!res.ok) throw new Error(`Erro ${res.status}: ${await res.text()}`);
+      return await res.json();
+    }
+
+    function setAiTestStatus(text, color = 'var(--muted)') {
+      if (!aiTestStatus) return;
+      aiTestStatus.textContent = text;
+      aiTestStatus.style.color = color;
+    }
 
     function loadAiPreferences() {
       const p = localStorage.getItem('multcar_ai_provider') || 'openrouter';
       aiProviderSelect.value = p;
       aiApiKeyInput.value = localStorage.getItem(`multcar_ai_key_${p}`) || '';
-      aiModelInput.value = localStorage.getItem(`multcar_ai_model_${p}`) || PROVIDER_DEFAULTS[p].model;
+      const savedModel = localStorage.getItem(`multcar_ai_model_${p}`) || PROVIDER_DEFAULTS[p].model;
+      aiModelInput.value = savedModel;
+      populateModelSelect(p, savedModel);
       aiEndpointInput.value = localStorage.getItem(`multcar_ai_endpoint_${p}`) || PROVIDER_DEFAULTS[p].endpoint;
       aiActiveBadge.textContent = PROVIDER_DEFAULTS[p]?.badge || 'IA Configurada';
     }
@@ -2044,10 +2188,103 @@
     aiProviderSelect.addEventListener('change', () => {
       const p = aiProviderSelect.value;
       const def = PROVIDER_DEFAULTS[p];
-      aiModelInput.value = localStorage.getItem(`multcar_ai_model_${p}`) || def.model;
+      const m = localStorage.getItem(`multcar_ai_model_${p}`) || def.model;
+      aiModelInput.value = m;
+      populateModelSelect(p, m);
       aiEndpointInput.value = localStorage.getItem(`multcar_ai_endpoint_${p}`) || def.endpoint;
       aiApiKeyInput.value = localStorage.getItem(`multcar_ai_key_${p}`) || '';
       aiActiveBadge.textContent = def.badge;
+      setAiTestStatus('');
+    });
+
+    aiModelSelect.addEventListener('change', () => {
+      if (aiModelSelect.value !== '__custom__') {
+        aiModelInput.value = aiModelSelect.value;
+      } else {
+        aiModelInput.focus();
+      }
+    });
+
+    aiModelInput.addEventListener('input', () => {
+      const p = aiProviderSelect.value;
+      const list = dynamicModelsCache[p] || PROVIDER_DEFAULTS[p]?.models || [];
+      const val = aiModelInput.value.trim();
+      aiModelSelect.value = list.includes(val) ? val : '__custom__';
+    });
+
+    btnFetchAiModels.addEventListener('click', async () => {
+      const p = aiProviderSelect.value;
+      const apiKey = aiApiKeyInput.value.trim();
+      const modelsUrl = getModelsEndpoint(aiEndpointInput.value);
+      if (!modelsUrl || !/^https?:\/\//i.test(modelsUrl)) {
+        setAiTestStatus('❌ URL do endpoint inválida para listar modelos.', '#f87171');
+        return;
+      }
+      btnFetchAiModels.disabled = true;
+      setAiTestStatus('⏳ Buscando modelos disponíveis...');
+      try {
+        const headers = {};
+        if (apiKey) headers['Authorization'] = `Bearer ${apiKey}`;
+        const data = await aiHttpRequest({ url: modelsUrl, method: 'GET', headers });
+        const ids = (Array.isArray(data?.data) ? data.data : [])
+          .map((item) => item?.id)
+          .filter(Boolean)
+          .sort();
+        if (!ids.length) throw new Error('A API não retornou lista de modelos.');
+        dynamicModelsCache[p] = ids;
+        const current = normalizeAiModel(p, aiModelInput.value);
+        populateModelSelect(p, ids.includes(current) ? current : ids[0]);
+        if (!ids.includes(current)) aiModelInput.value = ids[0];
+        setAiTestStatus(`✅ ${ids.length} modelos carregados!`, '#4ade80');
+      } catch (err) {
+        setAiTestStatus(`❌ Erro ao listar: ${err.message}`, '#f87171');
+      } finally {
+        btnFetchAiModels.disabled = false;
+      }
+    });
+
+    btnTestAiSettings.addEventListener('click', async () => {
+      const p = aiProviderSelect.value;
+      const apiKey = aiApiKeyInput.value.trim();
+      const endpoint = aiEndpointInput.value.trim();
+      const model = normalizeAiModel(p, aiModelInput.value);
+      if (!apiKey && p !== 'custom') {
+        setAiTestStatus('⚠️ Cole sua chave de API antes de testar.', '#fbbf24');
+        return;
+      }
+      if (!model) {
+        setAiTestStatus('⚠️ Informe ou selecione um modelo.', '#fbbf24');
+        return;
+      }
+      btnTestAiSettings.disabled = true;
+      setAiTestStatus(`⏳ Testando ${p.toUpperCase()} (${model})...`);
+      const t0 = Date.now();
+      try {
+        const headers = { 'Content-Type': 'application/json' };
+        if (apiKey) headers['Authorization'] = `Bearer ${apiKey}`;
+        if (p === 'openrouter') {
+          headers['HTTP-Referer'] = 'https://multcar.local';
+          headers['X-Title'] = 'Multcar Pro';
+        }
+        const data = await aiHttpRequest({
+          url: endpoint,
+          method: 'POST',
+          headers,
+          body: {
+            model,
+            messages: [{ role: 'user', content: 'Responda apenas: OK' }],
+            max_tokens: 16,
+            temperature: 0
+          }
+        });
+        const elapsed = ((Date.now() - t0) / 1000).toFixed(1);
+        const reply = (data.choices?.[0]?.message?.content || 'sem texto').trim().slice(0, 60);
+        setAiTestStatus(`✅ OK em ${elapsed}s — Resposta: "${reply}"`, '#4ade80');
+      } catch (err) {
+        setAiTestStatus(`❌ Falhou: ${err.message}`, '#f87171');
+      } finally {
+        btnTestAiSettings.disabled = false;
+      }
     });
 
     btnToggleAiSettings.addEventListener('click', () => {
@@ -2056,9 +2293,11 @@
 
     btnSaveAiSettings.addEventListener('click', () => {
       const p = aiProviderSelect.value;
+      const model = normalizeAiModel(p, aiModelInput.value);
+      aiModelInput.value = model;
       localStorage.setItem('multcar_ai_provider', p);
       localStorage.setItem(`multcar_ai_key_${p}`, aiApiKeyInput.value.trim());
-      localStorage.setItem(`multcar_ai_model_${p}`, aiModelInput.value.trim());
+      localStorage.setItem(`multcar_ai_model_${p}`, model);
       localStorage.setItem(`multcar_ai_endpoint_${p}`, aiEndpointInput.value.trim());
       alert('Salvo com sucesso!');
       aiSettingsDrawer.classList.remove('open');
@@ -2070,12 +2309,8 @@
     async function queryAiMechanic(userQuestion = null) {
       const provider = aiProviderSelect.value;
       const apiKey = aiApiKeyInput.value.trim();
-      let model = aiModelInput.value.trim();
+      const model = normalizeAiModel(provider, aiModelInput.value);
       const endpoint = aiEndpointInput.value.trim();
-
-      if (provider === 'nvidia' && model && !model.includes('/') && model.startsWith('nemotron')) {
-        model = `nvidia/${model}`;
-      }
 
       const snapshot = {
         veiculo: 'Chevrolet Prisma LTZ 1.4 SPE/4 Flex (2015)',
@@ -2131,43 +2366,7 @@ Toque em <em>"⚙️ Provedores"</em> e cole sua chave de API (OpenRouter, Groq,
           max_tokens: 600
         };
 
-        let data;
-        const capHttp = window.Capacitor?.Plugins?.CapacitorHttp;
-        if (window.Capacitor?.isNativePlatform?.() && capHttp?.post) {
-          const nativeRes = await capHttp.post({
-            url: endpoint,
-            headers,
-            data: bodyData
-          });
-          if (nativeRes.status < 200 || nativeRes.status >= 300) {
-            const errBody = typeof nativeRes.data === 'string' ? nativeRes.data : JSON.stringify(nativeRes.data);
-            throw new Error(`Erro ${nativeRes.status}: ${errBody}`);
-          }
-          data = typeof nativeRes.data === 'string' ? JSON.parse(nativeRes.data) : nativeRes.data;
-        } else {
-          let res;
-          try {
-            res = await fetch(endpoint, { method: 'POST', headers, body: JSON.stringify(bodyData) });
-          } catch (fetchErr) {
-            if (window.location.protocol.startsWith('http')) {
-              const proxyRes = await fetch('/api/ai-proxy', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ endpoint, headers, body: bodyData })
-              });
-              if (proxyRes.ok) {
-                res = proxyRes;
-              } else {
-                const proxyErr = await proxyRes.text().catch(() => '');
-                throw new Error(proxyErr || `Bloqueio de CORS no navegador ao acessar ${provider.toUpperCase()}. Use o APK atualizado ou outro provedor (OpenRouter/Groq).`);
-              }
-            } else {
-              throw fetchErr;
-            }
-          }
-          if (!res.ok) throw new Error(`Erro ${res.status}: ${await res.text()}`);
-          data = await res.json();
-        }
+        const data = await aiHttpRequest({ url: endpoint, method: 'POST', headers, body: bodyData });
 
         const reply = data.choices?.[0]?.message?.content || 'Sem resposta.';
         aiResponseText.textContent = reply;
@@ -3856,7 +4055,7 @@ Toque em <em>"⚙️ Provedores"</em> e cole sua chave de API (OpenRouter, Groq,
       const can = document.getElementById('telemetryCanStatus')?.textContent || '--';
       const recentLogs = bleLogs.slice(-10).join('<br>');
       const msg = `
-        <strong>Versão do App:</strong> v1.7.3 (Build 25/12 — Mecânico IA CORS/NVIDIA + teclado mobile)<br>
+        <strong>Versão do App:</strong> v1.7.4 (Build 25/12 — lista de modelos LLM + botão Testar)<br>
         <strong>Modo OBD Ativo:</strong> ${currentObdMode === 'AD10' ? '⚡ AD10 Nativo (binário 0xAA, cmd BIG-ENDIAN)' : '🔌 ELM327 Universal (AT ASCII)'}<br>
         <strong>Dispositivo:</strong> ${dev}<br>
         <strong>CAN Status:</strong> ${can}<br>

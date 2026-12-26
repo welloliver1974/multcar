@@ -24,17 +24,19 @@ const server = http.createServer(async (req, res) => {
     req.on('data', chunk => { raw += chunk; });
     req.on('end', async () => {
       try {
-        const { endpoint, headers, body } = JSON.parse(raw || '{}');
+        const { endpoint, method, headers, body } = JSON.parse(raw || '{}');
         if (!endpoint || !/^https?:\/\//i.test(endpoint)) {
           res.writeHead(400, { 'Content-Type': 'text/plain; charset=utf-8' });
           res.end('Endpoint inválido.');
           return;
         }
-        const upstream = await fetch(endpoint, {
-          method: 'POST',
-          headers: headers || { 'Content-Type': 'application/json' },
-          body: JSON.stringify(body || {})
-        });
+        const httpMethod = (method || 'POST').toUpperCase() === 'GET' ? 'GET' : 'POST';
+        const fetchOpts = {
+          method: httpMethod,
+          headers: headers || { 'Content-Type': 'application/json' }
+        };
+        if (httpMethod !== 'GET') fetchOpts.body = JSON.stringify(body || {});
+        const upstream = await fetch(endpoint, fetchOpts);
         const text = await upstream.text();
         res.writeHead(upstream.status, {
           'Content-Type': upstream.headers.get('content-type') || 'application/json; charset=utf-8',
