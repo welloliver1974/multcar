@@ -1001,7 +1001,7 @@
   <header>
     <div class="brand">
       <h1>MULTCAR</h1>
-      <span class="badge version-badge" id="appVersionBadge" title="Multcar Pro v1.7.4 — lista de modelos e botão Testar na IA">v1.7.4</span>
+      <span class="badge version-badge" id="appVersionBadge" title="Multcar Pro v1.7.5 — destaque ativo em Provedores/Diagnosticar">v1.7.5</span>
     </div>
     <div class="header-actions">
       <div class="status-badge" aria-live="polite">
@@ -2257,6 +2257,10 @@
         return;
       }
       btnTestAiSettings.disabled = true;
+      btnTestAiSettings.classList.add('btn-ai');
+      btnTestAiSettings.classList.remove('btn-secondary');
+      btnSaveAiSettings.classList.add('btn-secondary');
+      btnSaveAiSettings.classList.remove('btn-ai');
       setAiTestStatus(`⏳ Testando ${p.toUpperCase()} (${model})...`);
       const t0 = Date.now();
       try {
@@ -2284,11 +2288,25 @@
         setAiTestStatus(`❌ Falhou: ${err.message}`, '#f87171');
       } finally {
         btnTestAiSettings.disabled = false;
+        btnTestAiSettings.classList.remove('btn-ai');
+        btnTestAiSettings.classList.add('btn-secondary');
+        btnSaveAiSettings.classList.add('btn-ai');
+        btnSaveAiSettings.classList.remove('btn-secondary');
       }
     });
 
+    function syncAiActionButtons() {
+      const settingsOpen = aiSettingsDrawer.classList.contains('open');
+      btnToggleAiSettings.classList.toggle('btn-ai', settingsOpen);
+      btnToggleAiSettings.classList.toggle('btn-secondary', !settingsOpen);
+      btnRunAiDiagnosis.classList.toggle('btn-ai', !settingsOpen);
+      btnRunAiDiagnosis.classList.toggle('btn-secondary', settingsOpen);
+      btnToggleAiSettings.setAttribute('aria-pressed', settingsOpen ? 'true' : 'false');
+    }
+
     btnToggleAiSettings.addEventListener('click', () => {
       aiSettingsDrawer.classList.toggle('open');
+      syncAiActionButtons();
     });
 
     btnSaveAiSettings.addEventListener('click', () => {
@@ -2301,8 +2319,11 @@
       localStorage.setItem(`multcar_ai_endpoint_${p}`, aiEndpointInput.value.trim());
       alert('Salvo com sucesso!');
       aiSettingsDrawer.classList.remove('open');
+      syncAiActionButtons();
       aiActiveBadge.textContent = PROVIDER_DEFAULTS[p]?.badge || p.toUpperCase();
     });
+
+    syncAiActionButtons();
 
     loadAiPreferences();
 
@@ -2376,7 +2397,11 @@ Toque em <em>"⚙️ Provedores"</em> e cole sua chave de API (OpenRouter, Groq,
       }
     }
 
-    btnRunAiDiagnosis.addEventListener('click', () => queryAiMechanic());
+    btnRunAiDiagnosis.addEventListener('click', () => {
+      aiSettingsDrawer.classList.remove('open');
+      syncAiActionButtons();
+      queryAiMechanic();
+    });
 
     const aiQuestionInput = document.getElementById('aiQuestionInput');
     function submitAiQuestion() {
@@ -4055,7 +4080,7 @@ Toque em <em>"⚙️ Provedores"</em> e cole sua chave de API (OpenRouter, Groq,
       const can = document.getElementById('telemetryCanStatus')?.textContent || '--';
       const recentLogs = bleLogs.slice(-10).join('<br>');
       const msg = `
-        <strong>Versão do App:</strong> v1.7.4 (Build 25/12 — lista de modelos LLM + botão Testar)<br>
+        <strong>Versão do App:</strong> v1.7.5 (Build 25/12 — destaque ativo em Provedores/Diagnosticar/Testar)<br>
         <strong>Modo OBD Ativo:</strong> ${currentObdMode === 'AD10' ? '⚡ AD10 Nativo (binário 0xAA, cmd BIG-ENDIAN)' : '🔌 ELM327 Universal (AT ASCII)'}<br>
         <strong>Dispositivo:</strong> ${dev}<br>
         <strong>CAN Status:</strong> ${can}<br>
