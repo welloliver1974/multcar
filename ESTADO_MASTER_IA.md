@@ -468,3 +468,18 @@ MAF alternativo. `setExtended()` atualiza os cards via `EXT_MAP` (PID → id do 
 - **Versões atualizadas:** badge/`showBleDiagnosticInfo` (`v1.7.1`), Service Worker (`multcar-pro-v1.7.1`), `multcar-app/android/app/build.gradle` (`versionCode 11`, `versionName "1.7.1"`).
 - **Núcleo preservado:** nenhuma alteração em BLE/AD10, polling, ISO-TP, fórmulas OBD2, IDs ou navegação.
 - **APK:** `Multcar_Pro_v1.7.1.apk` gerado com build Gradle OK (`BUILD SUCCESSFUL`). **Ainda não testado no Galaxy A56 / carro.**
+
+---
+
+## 16. ✨ v1.7.2 (25/12/2026) — escala tipográfica e limpeza visual (`gemini-frontend-design`)
+
+- **Backup prévio:** `scratch/backups/20261225-223916-pre-polish-v1.7.2/` (8 arquivos, 0 divergências SHA-256).
+- **Aplicação da skill `gemini-frontend-design` (instalada em `.agents/skills/gemini-frontend-design/SKILL.md`):**
+  - Escala tipográfica enxuta de 4 passos via tokens: `--text-display: 1.95rem`, `--text-heading: 1.35rem`, `--text-body: 0.9375rem` (15 px), `--text-sm: 0.8125rem` (13 px).
+  - Todas as 45 declarações literais de `font-size` no `<style>` migradas para os tokens (`0` literais restantes, `0` textos abaixo de `13 px`).
+  - Fim das caixas aninhadas: `.card-stretch` e `.ai-panel` ficaram sem fundo/borda externa (os `.stat-card` ficam diretos sobre o fundo OLED).
+  - Removidas borda/caixa decorativa do `.version-badge` e do `.status-badge` no cabeçalho.
+  - Zero `transition: all` (todas as transições já são explícitas).
+- **Versões atualizadas:** badge/`showBleDiagnosticInfo` (`v1.7.2`), Service Worker (`multcar-pro-v1.7.2`), `multcar-app/android/app/build.gradle` (`versionCode 12`, `versionName "1.7.2"`).
+- **Núcleo preservado:** nenhuma alteração em BLE/AD10, polling, ISO-TP, fórmulas OBD2, IDs, navegação ou paleta grafite + âmbar.
+- **APK:** `Multcar_Pro_v1.7.2.apk` gerado com build Gradle OK (`BUILD SUCCESSFUL`). **Ainda não testado no Galaxy A56 / carro.**
