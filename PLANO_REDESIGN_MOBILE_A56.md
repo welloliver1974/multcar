@@ -2,7 +2,7 @@
 
 - **Data:** 25/12/2026
 - **Status:** planejamento (nenhuma alteração de código feita ainda)
-- **Versão atual do app:** v1.6.12 (commit `fde8d1b`, `main` sincronizada com `origin/main`)
+- **Versão atual do app:** v1.6.12 (código em `fde8d1b`; plano salvo em `fee236c`, `main` sincronizada com `origin/main`)
 - **Versão alvo sugerida:** v1.7.0 (confirmar antes do build)
 - **Público deste documento:** qualquer IA/agente ou pessoa que for executar o trabalho
 
@@ -38,11 +38,13 @@ Redesenhar a interface do app para uso **mobile-first no celular**, priorizando 
 ### Arquivos-fonte e espelhos
 | Arquivo | Papel |
 |---|---|
-| `multcar-app/www/index.html` | **Fonte de verdade** (HTML + CSS + JS inline, ~3979 linhas, ~190 KB) |
+| `multcar-app/www/index.html` | **Fonte de verdade** (HTML + CSS + JS inline, 3978 linhas, ~168 KB) |
 | `index.html` | Espelho idêntico de `multcar-app/www/index.html` |
 | `preview-dashboard.html` | Espelho idêntico de `multcar-app/www/index.html` |
+| `multcar-app/preview-dashboard.html` | Cópia antiga e dessincronizada (~48 KB); não faz parte dos espelhos ativos |
 | `multcar-app/www/sw.js` | Service Worker (cache PWA, atualmente `multcar-pro-v1.6.12`) |
 | `sw.js` | Espelho de `multcar-app/www/sw.js` |
+| `multcar-app/android/app/build.gradle` | Versão do APK Android (atualmente `versionCode 9` / `versionName "1.2.6"`) |
 | `ESTADO_MASTER_IA.md` | Registro do estado do projeto; adicionar nova seção ao final |
 | `tools/validate_js.js` | Valida sintaxe do `<script>` inline |
 | `Multcar_Pro_v<versão>.apk` | APK debug gerado (ignorado pelo git) |
@@ -201,7 +203,8 @@ Para **cada fase**: criar backup timestampado (Seção 4) antes de editar; edita
 
 ### Fase 1 — Fundação visual e navegação (A56 retrato)
 - [ ] Criar/ajustar tokens CSS e tipografia base (mínimos de fonte, `tabular-nums`, spacing).
-- [ ] Substituir a barra horizontal de 9 abas por **barra inferior fixa** com os 5 destinos + sub-abas/segmentos internos para as telas secundárias; manter todos os IDs de conteúdo e a função `switchTab`/lógica de abas equivalente.
+- [ ] Substituir a barra horizontal de 9 abas por **barra inferior fixa** com os 5 destinos + sub-abas/segmentos internos para as telas secundárias; manter todos os IDs de conteúdo e adaptar o listener atual de `.tab-btn` (hoje não existe uma função `switchTab` separada).
+- [ ] Reposicionar `.toast-popup` acima da barra inferior fixa (considerando `env(safe-area-inset-bottom)`) para não cobrir a navegação (hoje usa `bottom: 24px`).
 - [ ] Ajustar `<main>` para rolagem vertical, safe areas (notch/gesture bar), altura correta no celular e `padding-bottom` para a barra inferior.
 - [ ] Ajustar cabeçalho para caber em 360 px sem quebrar; versão/badge discreta.
 - [ ] Manter paisagem funcional (sem otimizar para K2401).
@@ -209,7 +212,7 @@ Para **cada fase**: criar backup timestampado (Seção 4) antes de editar; edita
 
 ### Fase 2 — Painel principal phone-first
 - [ ] Reorganizar `tabDashboard`: gauges grandes em retrato, grid de métricas em 2 colunas, shift-light, alerta.
-- [ ] Colapsar `telemetryBar` em status enxuto; detalhes técnicos em painel expansível/tela “Mais”.
+- [ ] Colapsar `telemetryBar` em status enxuto; detalhes técnicos em painel expansível/tela “Mais”. Decidir conscientemente se `#btnToggleObdMode` (AD10 Nativo / ELM327) fica dentro desse painel expansível (menos toque acidental, porém menos visível).
 - [ ] Incluir faixa visual de **MODO SIMULAÇÃO** e estado **DESCONECTADO** claro.
 - [ ] Revisar textos/labels (remover duplicações como “Vácuo MAP / Pressão Admissão” se ficar redundante) e reduzir emojis.
 - [ ] Remover `style` inline crítico dos elementos do painel, substituindo por classes.
@@ -231,7 +234,7 @@ Para **cada fase**: criar backup timestampado (Seção 4) antes de editar; edita
 - **Validação:** `validate_js.js`, inspeção visual em 360×800, 393×852 (A56 aproximado) e 412×915; conferir landscape simples.
 
 ### Fase 5 — Build, documentação e entrega
-- [ ] Atualizar versão no badge/`showBleDiagnosticInfo` para v1.7.0 e bump do cache do Service Worker (`multcar-pro-v1.7.0`) nos dois `sw.js`.
+- [ ] Atualizar versão no badge/`showBleDiagnosticInfo` para v1.7.0, bump do cache do Service Worker (`multcar-pro-v1.7.0`) nos dois `sw.js` **e** atualizar `versionCode` / `versionName` em `multcar-app/android/app/build.gradle` (hoje em `9` / `"1.2.6"`).
 - [ ] Atualizar `ESTADO_MASTER_IA.md` com nova seção (decisão phone-only, mudanças de UI, backup, APK, pendências).
 - [ ] Rodar `node tools/validate_js.js`; sincronizar `index.html`, `preview-dashboard.html` e `sw.js`; confirmar hashes idênticos.
 - [ ] Build Gradle; copiar APK para `E:\Apps\Multcar\Multcar_Pro_v1.7.0.apk`; confirmar tamanho/arquivo.
@@ -272,3 +275,4 @@ Para **cada fase**: criar backup timestampado (Seção 4) antes de editar; edita
 1. Confirmar que o uso principal será **retrato (celular em pé no suporte)**; paisagem fica apenas como suporte básico.
 2. Confirmar a versão alvo (`v1.7.0`) e a divisão/agrupamento das abas na barra inferior (proposta na Seção 5).
 3. Confirmar se o push para o GitHub deve continuar sendo feito ao fim de cada fase validada ou só no final.
+4. Confirmar se o **Mecânico IA** pode ficar em **Mais** (com o atalho “Parecer IA” no Painel) ou se prefere acesso mais direto na navegação principal, e se o alternador **AD10 Nativo / ELM327** (`#btnToggleObdMode`) deve ficar recolhido dentro de “Diagnóstico BLE”.
