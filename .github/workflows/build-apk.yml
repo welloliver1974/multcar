@@ -51,7 +51,7 @@ jobs:
 
       - name: Build Debug APK
         working-directory: multcar-app/android
-        run: ./gradlew assembleDebug --no-daemon
+        run: ./gradlew assembleDebug --no-daemon -Dorg.gradle.java.home="$JAVA_HOME"
 
       - name: Prepare versioned APK
         id: apk
