@@ -1001,7 +1001,7 @@
   <header>
     <div class="brand">
       <h1>MULTCAR</h1>
-      <span class="badge version-badge" id="appVersionBadge" title="Multcar Pro v1.7.5 — destaque ativo em Provedores/Diagnosticar">v1.7.5</span>
+      <span class="badge version-badge" id="appVersionBadge" title="Multcar Pro v1.7.6 — Carga do motor 0x04, log .txt e Google Drive">v1.7.6</span>
     </div>
     <div class="header-actions">
       <div class="status-badge" aria-live="polite">
@@ -2532,22 +2532,100 @@ Toque em <em>"⚙️ Provedores"</em> e cole sua chave de API (OpenRouter, Groq,
     }
 
     async function shareBleLog() {
+      if (!bleLogs.length) {
+        showToast('⚠️ Log vazio', 'Conecte ou execute alguma leitura antes de salvar o log.', 'warning', 4000);
+        return;
+      }
       const texto = bleLogs.join('\n');
       const nome = `multcar_log_${new Date().toISOString().replace(/[:.]/g, '-')}.txt`;
       try {
         const cap = window.Capacitor || {};
-        const Fs = (cap.Plugins && cap.Plugins.Filesystem) || (window.capacitorFs);
-        const Share = (cap.Plugins && cap.Plugins.Share) || (window.capacitorShare);
+        const Fs = (cap.Plugins && cap.Plugins.Filesystem) || window.capacitorFs;
+        const Share = (cap.Plugins && cap.Plugins.Share) || window.capacitorShare;
         if (Fs && Share) {
-          const r = await Fs.writeFile({ path: nome, data: texto, directory: 'CACHE' });
+          const r = await Fs.writeFile({ path: nome, data: texto, directory: 'CACHE', encoding: 'utf8' });
           await Share.share({ title: 'Multcar — Log BLE', text: 'Log de diagnóstico AD10', files: [r.uri], dialogTitle: 'Compartilhar log' });
-          showToast('✅ Log salvo', `${bleLogs.length} linhas. Escolha o WhatsApp no menu de compartilhamento.`, 'success', 5000);
+          showToast('✅ Log salvo', `${bleLogs.length} linhas. Escolha onde enviar ou salvar (WhatsApp, Drive, etc.).`, 'success', 5000);
         } else {
-          // fallback: copia e avisa
-          await copyBleLog();
+          // Navegador: baixa arquivo .txt direto
+          const blob = new Blob([texto], { type: 'text/plain;charset=utf-8' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = nome;
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          URL.revokeObjectURL(url);
+          showToast('✅ Log baixado', `${nome} (${bleLogs.length} linhas).`, 'success', 4000);
         }
       } catch (e) {
         showToast('⚠️ Falha ao salvar', `${e.message || e}. Tente Copiar.`, 'warning', 5000);
+      }
+    }
+
+    // === ENVIO DE LOG PARA GOOGLE DRIVE (Apps Script Web App) ===
+    const DRIVE_URL_KEY = 'multcar_drive_webhook_url';
+    const DRIVE_AUTO_KEY = 'multcar_drive_auto_upload';
+
+    function saveDriveLogSettings() {
+      const urlEl = document.getElementById('driveWebhookUrlInput');
+      const autoEl = document.getElementById('driveAutoUploadToggle');
+      const url = (urlEl?.value || '').trim();
+      if (url && !/^https:\/\/script\.google\.com\//i.test(url)) {
+        showToast('⚠️ URL inválida', 'Cole a URL do Web App do Google Apps Script (https://script.google.com/...).', 'warning', 5000);
+        return;
+      }
+      localStorage.setItem(DRIVE_URL_KEY, url);
+      localStorage.setItem(DRIVE_AUTO_KEY, autoEl?.checked ? '1' : '0');
+      showToast('✅ Drive salvo', url ? 'Configuração salva! Pode enviar logs quando quiser.' : 'URL removida.', 'success', 4000);
+    }
+
+    let driveUploadInFlight = false;
+    async function uploadBleLogToDrive(silent = false) {
+      const url = (document.getElementById('driveWebhookUrlInput')?.value || localStorage.getItem(DRIVE_URL_KEY) || '').trim();
+      if (!url) {
+        if (!silent) showToast('⚠️ Drive não configurado', 'Cole a URL do Apps Script primeiro e toque em Salvar.', 'warning', 4500);
+        return;
+      }
+      if (!bleLogs.length) {
+        if (!silent) showToast('⚠️ Log vazio', 'Sem linhas de log para enviar.', 'warning', 3500);
+        return;
+      }
+      if (driveUploadInFlight) return;
+      driveUploadInFlight = true;
+      const nome = `multcar_log_${new Date().toISOString().replace(/[:.]/g, '-')}.txt`;
+      const payload = {
+        filename: nome,
+        content: bleLogs.join('\n'),
+        version: document.getElementById('appVersionBadge')?.textContent || 'v1.7.6',
+        lines: bleLogs.length
+      };
+      try {
+        if (!silent) showToast('☁️ Enviando ao Drive...', `${bleLogs.length} linhas`, 'info', 2500);
+        const capHttp = window.Capacitor?.Plugins?.CapacitorHttp;
+        if (window.Capacitor?.isNativePlatform?.() && capHttp?.post) {
+          const res = await capHttp.post({
+            url,
+            headers: { 'Content-Type': 'application/json' },
+            data: payload
+          });
+          if (res.status < 200 || res.status >= 400) {
+            throw new Error(`Erro ${res.status}`);
+          }
+        } else {
+          await fetch(url, {
+            method: 'POST',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify(payload),
+            mode: 'no-cors'
+          });
+        }
+        showToast('✅ Log enviado ao Drive', `${nome} (${bleLogs.length} linhas).`, 'success', 4500);
+      } catch (e) {
+        if (!silent) showToast('⚠️ Falha no Drive', `${e.message || e}`, 'warning', 5000);
+      } finally {
+        driveUploadInFlight = false;
       }
     }
 
@@ -3851,9 +3929,9 @@ Toque em <em>"⚙️ Provedores"</em> e cole sua chave de API (OpenRouter, Groq,
                 0x05,0x06,0x07,0x0B,0x0C,0x0D,0x0E,0x0F,0x10,0x11,0x13,0x14,0x15,
                 0x1C,0x1F,0x2E,0x2F,0x30,0x31,0x32,0x33,0x3C,0x42,0x43,0x44,0x45,
                 0x46,0x47,0x49,0x4A,0x4C];
-              // RPM/vel/MAP/borboleta 2x por ciclo (~0,9 s); LTFT/temp/MAF/tensão 1x (~1,8 s)
+              // RPM/vel/MAP/borboleta 2x por ciclo (~0,9 s); carga(0x04)/LTFT/temp/MAF/tensão 1x (~1,8 s)
               const CICLO_RAPIDO = [
-                0x0C, 0x0D, 0x0B, 0x11, 0x07, 0x0C,
+                0x0C, 0x0D, 0x0B, 0x11, 0x04, 0x07, 0x0C,
                 0x0B, 0x11, 0x05, 0x10, 0x42, 0x0D
               ];
               // estendidos rotacionam devagar só para manter a aba 📈 Dados viva
@@ -4040,6 +4118,9 @@ Toque em <em>"⚙️ Provedores"</em> e cole sua chave de API (OpenRouter, Groq,
       }
       if (chEl) chEl.textContent = '--';
       logBle('Dispositivo desconectado.');
+      if (localStorage.getItem(DRIVE_AUTO_KEY) === '1' && localStorage.getItem(DRIVE_URL_KEY) && bleLogs.length > 5) {
+        uploadBleLogToDrive(true);
+      }
     }
 
     // Callback único para quedas inesperadas (nativo, Web Bluetooth ou reconexão):
@@ -4080,7 +4161,7 @@ Toque em <em>"⚙️ Provedores"</em> e cole sua chave de API (OpenRouter, Groq,
       const can = document.getElementById('telemetryCanStatus')?.textContent || '--';
       const recentLogs = bleLogs.slice(-10).join('<br>');
       const msg = `
-        <strong>Versão do App:</strong> v1.7.5 (Build 25/12 — destaque ativo em Provedores/Diagnosticar/Testar)<br>
+        <strong>Versão do App:</strong> v1.7.6 (Build 26/12 — Carga 0x04, log .txt UTF-8 + Drive opcional)<br>
         <strong>Modo OBD Ativo:</strong> ${currentObdMode === 'AD10' ? '⚡ AD10 Nativo (binário 0xAA, cmd BIG-ENDIAN)' : '🔌 ELM327 Universal (AT ASCII)'}<br>
         <strong>Dispositivo:</strong> ${dev}<br>
         <strong>CAN Status:</strong> ${can}<br>
@@ -4100,7 +4181,17 @@ Toque em <em>"⚙️ Provedores"</em> e cole sua chave de API (OpenRouter, Groq,
         <button class="btn btn-secondary" onclick="ad10Exp('raw');" style="width:100%; margin-bottom:10px;">📤 Enviar HEX bruto</button><br>
         <strong>📄 Log Completo (${bleLogs.length} linhas):</strong><br>
         <button class="btn btn-secondary" onclick="copyBleLog()" style="width:100%; margin-bottom:6px;">📋 Copiar log inteiro (colar no WhatsApp)</button>
-        <button class="btn btn-secondary" onclick="shareBleLog()" style="width:100%; margin-bottom:10px;">💾 Salvar e compartilhar log (.txt)</button>
+        <button class="btn btn-secondary" onclick="shareBleLog()" style="width:100%; margin-bottom:8px;">💾 Salvar e compartilhar log (.txt)</button>
+        <button class="btn btn-secondary" onclick="uploadBleLogToDrive(false)" style="width:100%; margin-bottom:8px;">☁️ Enviar log ao Google Drive</button>
+        <div style="border:1px solid #242429; border-radius:8px; padding:8px; margin-bottom:10px; background:#0f1115;">
+          <small style="display:block; margin-bottom:6px; color:#94a3b8;">Google Drive (opcional — Apps Script):</small>
+          <input id="driveWebhookUrlInput" type="url" value="${(localStorage.getItem(DRIVE_URL_KEY) || '').replace(/"/g, '&quot;')}" placeholder="https://script.google.com/macros/s/.../exec" style="width:100%; margin-bottom:6px; padding:7px; border-radius:6px; border:1px solid #334155; background:#09090b; color:#e2e8f0; font-size:12px;">
+          <label style="display:flex; align-items:center; gap:6px; font-size:12px; color:#cbd5e1; margin-bottom:6px;">
+            <input id="driveAutoUploadToggle" type="checkbox" ${localStorage.getItem(DRIVE_AUTO_KEY) === '1' ? 'checked' : ''}>
+            Enviar automaticamente ao desconectar
+          </label>
+          <button class="btn btn-secondary btn-sm" onclick="saveDriveLogSettings()" style="width:100%;">Salvar config do Drive</button>
+        </div>
         <strong>Histórico Recente BLE (últimas 10):</strong><br><small style="font-family: monospace;">${recentLogs || 'Nenhum evento registrado'}</small>
       `;
       showToast('📊 Diagnóstico BLE', msg, 'info', 20000);
