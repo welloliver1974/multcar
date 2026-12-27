@@ -545,6 +545,11 @@ MAF alternativo. `setExtended()` atualiza os cards via `EXT_MAP` (PID → id do 
   - Adicionado botão **Ler Chassi (VIN) e Calibração (CALID)** em **Mais → Veículo**.
 - **Versões atualizadas:** `v1.8.3`, `versionCode 20`, Service Worker `multcar-pro-v1.8.3`.
 
+## 25. 📝 Backlog / Próximas ideias (a fazer quando juntar mais itens)
+
+- **Botão `Simular`:** tirar do cabeçalho (deixando só `MULTCAR` + status `AD10 OK` + `Conectar/Desconectar`) e mover para dentro de **Mais → Veículo** (junto de *Diagnóstico BLE e logs*), liberando espaço no topo e evitando toque acidental.
+
+
 
 
 
