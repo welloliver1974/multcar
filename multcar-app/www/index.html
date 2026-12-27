@@ -1018,7 +1018,7 @@
   <header>
     <div class="brand">
       <h1>MULTCAR</h1>
-      <span class="badge version-badge" id="appVersionBadge" title="Multcar Pro v1.8.2 — Painel compacto, IA na barra, DTC 03/07/0A, combustível e reconexão">v1.8.2</span>
+      <span class="badge version-badge" id="appVersionBadge" title="Multcar Pro v1.8.3 — assinatura fixa real + VIN/CALID Modo 09">v1.8.3</span>
     </div>
     <div class="header-actions">
       <div class="status-badge" aria-live="polite">
@@ -1446,6 +1446,7 @@
             <div class="num num-sm">CAN 11b / 500k</div>
           </div>
         </div>
+        <button class="btn btn-ai btn-block" type="button" onclick="readVehicleInfoFromEcu();" style="margin-bottom:8px;">Ler Chassi (VIN) e Calibração (CALID)</button>
         <button class="btn btn-secondary btn-block" type="button" onclick="showBleDiagnosticInfo();">Abrir diagnóstico BLE e logs</button>
       </div>
 
@@ -3548,6 +3549,23 @@ Toque em <em>"⚙️ Provedores"</em> e cole sua chave de API (OpenRouter, Groq,
       logBle(`🚗 VIN lido da ECU (${Math.min(vin.length, 17)} chars): ${vin.slice(0, 17)}`);
     }
 
+    function handleCalidMessage(msg) {
+      // Resposta modo 09 PID 04: [0x49][0x04][0x01][16 bytes ASCII CALID]
+      const chars = msg.slice(3).filter(b => b >= 0x20 && b <= 0x7E);
+      const calid = String.fromCharCode(...chars).trim();
+      if (calid.length < 4) return;
+      const el = document.getElementById('vehCalid');
+      if (el) el.textContent = calid.slice(0, 16);
+      logBle(`🧬 CALID lido da ECU: ${calid.slice(0, 16)}`);
+    }
+
+    function sendIsoTpFlowControl() {
+      if (currentObdMode !== 'AD10' || !isConnectedBle) return;
+      // Flow Control CTS (30 00 00...) para 0x7E0: pede os frames consecutivos (21, 22...)
+      const fcPayload = [0x0B, 0x08, 0x07, 0xE0, 0x30, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00];
+      sendCanFrame(buildAd10Packet(0x6009, fcPayload)).catch(() => {});
+    }
+
     function handleIsoTpCanData(payload) {
       // Layout esperado: 12 bytes [len][DLC=08][CAN ID 2 bytes][8 bytes de dados CAN]
       if (payload.length < 12 || payload[1] !== 0x08) return false;
@@ -3566,6 +3584,8 @@ Toque em <em>"⚙️ Provedores"</em> e cole sua chave de API (OpenRouter, Groq,
         if (isotpTpState.bytes.length >= total) {
           msg = isotpTpState.bytes.slice(0, total);
           isotpTpState.active = false;
+        } else {
+          sendIsoTpFlowControl();
         }
       } else if ((pci & 0xF0) === 0x20) {
         // Consecutive Frame: sequência em pci&0F, dados em data[1..7]
@@ -3615,6 +3635,8 @@ Toque em <em>"⚙️ Provedores"</em> e cole sua chave de API (OpenRouter, Groq,
         }
       } else if (msg[0] === 0x49 && msg[1] === 0x02) {
         handleVinMessage(msg);
+      } else if (msg[0] === 0x49 && msg[1] === 0x04) {
+        handleCalidMessage(msg);
       } else if (msg[0] === 0x7F) {
         const errSid = msg[1] ?? 0;
         const nrc = msg[2] ?? 0;
@@ -4080,6 +4102,35 @@ Toque em <em>"⚙️ Provedores"</em> e cole sua chave de API (OpenRouter, Groq,
       await sendCanFrame(buildAd10Packet(0x6009, payload));
     }
 
+    async function sendAd10CalidRequest() {
+      const payload = [0x0B, 0x08, 0x07, 0xDF, 0x02, 0x09, 0x04,
+                       0x00, 0x00, 0x00, 0x00, 0x00];
+      logBle('→ Pedindo CALID da ECU (modo 09 PID 04)...');
+      await sendCanFrame(buildAd10Packet(0x6009, payload));
+    }
+
+    async function readVehicleInfoFromEcu() {
+      if (!isConnectedBle) {
+        showToast('⚠️ Sem conexão', 'Conecte ao AD10 antes de ler VIN e CALID.', 'warning', 3500);
+        return;
+      }
+      showToast('🔍 Lendo ECU', 'Solicitando Chassi (VIN) e Calibração (CALID)...', 'info', 2500);
+      try {
+        if (currentObdMode === 'AD10') {
+          await sendAd10VinRequest();
+          await new Promise(r => setTimeout(r, 450));
+          await sendAd10CalidRequest();
+        } else {
+          const enc = new TextEncoder();
+          await sendCanFrame(enc.encode('0902\r'));
+          await new Promise(r => setTimeout(r, 450));
+          await sendCanFrame(enc.encode('0904\r'));
+        }
+      } catch (e) {
+        showToast('⚠️ Falha ao ler ECU', `${e.message || e}`, 'warning', 4000);
+      }
+    }
+
     async function sendAd10ObdRequest(canId, mode, pid, variant = 0) {
       const frame = buildAd10CanTxFrame(canId, mode, pid, variant);
       logBle(`→ Requisição OBD2 (layout ${variant}): ID 0x${canId.toString(16).toUpperCase()} modo ${mode} PID 0x${pid.toString(16).toUpperCase()} frame=[${hexDump(frame)}]`);
@@ -4521,7 +4572,7 @@ Toque em <em>"⚙️ Provedores"</em> e cole sua chave de API (OpenRouter, Groq,
       const can = document.getElementById('telemetryCanStatus')?.textContent || '--';
       const recentLogs = bleLogs.slice(-10).join('<br>');
       const msg = `
-        <strong>Versão do App:</strong> v1.8.2 (Build 27/12 — Painel compacto, IA na barra, DTC 03/07/0A, combustível + reconexão)<br>
+        <strong>Versão do App:</strong> v1.8.3 (Build 27/12 — assinatura fixa real + VIN/CALID Modo 09)<br>
         <strong>Modo OBD Ativo:</strong> ${currentObdMode === 'AD10' ? '⚡ AD10 Nativo (binário 0xAA, cmd BIG-ENDIAN)' : '🔌 ELM327 Universal (AT ASCII)'}<br>
         <strong>Dispositivo:</strong> ${dev}<br>
         <strong>CAN Status:</strong> ${can}<br>

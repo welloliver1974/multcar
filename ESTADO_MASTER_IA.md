@@ -535,5 +535,16 @@ MAF alternativo. `setExtended()` atualiza os cards via `EXT_MAP` (PID → id do 
 - **Combustível + preço persistente:** seletor **`Gasolina` / `Etanol` / `Flex (50/50)`** calibrando o fator Speed-Density (`0,00004` / `0,000062` / `0,000051`) e preços salvos por combustível no `localStorage`.
 - **Versões atualizadas:** `v1.8.2`, `versionCode 19`, Service Worker `multcar-pro-v1.8.2`.
 
+## 24. 🔐 v1.8.3 (27/12/2026) — Assinatura fixa real (`injected.signing`) e VIN/CALID (Modo 09)
+
+- **Causa da falha ao atualizar `v1.8.1 → v1.8.2`:** confirmado via `apksigner` que o AGP ignorava `$HOME/.android/debug.keystore` no runner (gerando `CN=Android Debug` diferente em cada build: `3a8d27c3...` vs `4076a7ff...`).
+- **Correção definitiva no CI:** `.github/workflows/build-apk.yml` agora passa explicitamente `-Pandroid.injected.signing.store.file`, `store.password`, `key.alias` e `key.password` usando o GitHub Secret `ANDROID_DEBUG_KEYSTORE_B64`. A partir desta instalação, todo APK novo terá a mesma assinatura SHA-256.
+- **VIN e CALID (Modo 09):**
+  - Adicionado envio automático de **Flow Control ISO-TP (`30 00 00 00 00 00 00 00`)** ao receber First Frame (`0x10`), permitindo que a ECU envie os frames consecutivos (`21`, `22`, ...).
+  - Adicionado pedido e decodificação de **CALID (Modo `09` PID `04`)** (`#vehCalid`) além do **VIN (PID `02`)** (`#vehVin`).
+  - Adicionado botão **Ler Chassi (VIN) e Calibração (CALID)** em **Mais → Veículo**.
+- **Versões atualizadas:** `v1.8.3`, `versionCode 20`, Service Worker `multcar-pro-v1.8.3`.
+
+
 
 
