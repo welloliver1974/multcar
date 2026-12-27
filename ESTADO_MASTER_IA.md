@@ -525,4 +525,15 @@ MAF alternativo. `setExtended()` atualiza os cards via `EXT_MAP` (PID → id do 
 - **Backup / Restaurar config (`.json`):** botões **Exportar config** e **Importar config** em **Mais → Veículo** salvam/restauram todas as chaves `multcar_*` do `localStorage`.
 - **Versões atualizadas:** `v1.8.1`, `versionCode 18`, Service Worker `multcar-pro-v1.8.1`.
 
+## 23. 🔧 v1.8.2 (27/12/2026) — Painel compacto, IA na barra, DTC `03/07/0A`, combustível e reconexão
+
+- **Cabeçalho sem sobreposição:** `.version-badge` oculto em telas `<= 440px` (`MULTCAR` + status `AD10 OK` sem colidir).
+- **Painel compacto (`#tabDashboard`):** gauges fluidos ajustados (`max-width: 112px`) e espaçamentos reduzidos para caber os principais indicadores sem rolar no Galaxy A56.
+- **Navegação (Opção A):** botão **`Desempenho`** substituído por **`IA`** (`Mecânico IA` direto com 1 toque); aba `Bateria` movida para dentro de `Diagnóstico`.
+- **DTC completo + MIL:** `btnScanDtc` agora varre **Modo `03` (Ativas) + `07` (Pendentes) + `0A` (Permanentes)** sem sobrescrever resultados; `PID 0x01` (status MIL) adicionado ao `CICLO_RAPIDO`.
+- **Reconexão persistente:** `tryReconnect()` expandido de 6 tentativas (~25s) para **12 tentativas com backoff progressivo (~2 min)** após `Write timeout`.
+- **Combustível + preço persistente:** seletor **`Gasolina` / `Etanol` / `Flex (50/50)`** calibrando o fator Speed-Density (`0,00004` / `0,000062` / `0,000051`) e preços salvos por combustível no `localStorage`.
+- **Versões atualizadas:** `v1.8.2`, `versionCode 19`, Service Worker `multcar-pro-v1.8.2`.
+
+
 

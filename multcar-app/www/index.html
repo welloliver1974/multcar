@@ -96,8 +96,9 @@
     .brand {
       display: flex;
       align-items: center;
-      gap: 6px;
+      gap: 5px;
       min-width: 0;
+      overflow: hidden;
     }
 
     .brand h1 {
@@ -106,6 +107,7 @@
       letter-spacing: 0.4px;
       color: #fff;
       white-space: nowrap;
+      flex-shrink: 0;
     }
 
     .brand .badge {
@@ -121,23 +123,26 @@
       font-weight: 500;
       white-space: nowrap;
     }
+    @media (max-width: 440px) {
+      .brand .version-badge { display: none; }
+    }
 
     .header-actions {
       display: flex;
       align-items: center;
-      gap: 6px;
+      gap: 5px;
       flex-shrink: 0;
     }
 
     .status-badge {
       display: inline-flex;
       align-items: center;
-      gap: 6px;
+      gap: 5px;
       font-size: var(--text-sm);
       font-weight: 600;
       color: var(--muted);
       background: transparent;
-      padding: 0 6px;
+      padding: 0 4px;
       min-height: 36px;
       border: none;
       white-space: nowrap;
@@ -424,13 +429,25 @@
     .telemetry-bar {
       display: flex;
       align-items: center;
-      gap: 8px;
+      gap: 6px;
       background: #0e0e11;
       border-top: 1px solid var(--border);
-      padding: 10px 12px;
+      padding: 6px 10px;
       font-size: var(--text-sm);
       color: var(--muted);
       flex-wrap: wrap;
+    }
+    #tabDashboard .metric-grid,
+    #tabDashboard .trip-grid {
+      gap: 6px;
+    }
+    #tabDashboard .metric-card,
+    #tabDashboard .trip-tile {
+      padding: 8px 10px;
+    }
+    #tabDashboard .ai-strip,
+    #tabDashboard .load-card {
+      padding: 8px 10px;
     }
     .telemetry-item {
       display: inline-flex;
@@ -468,20 +485,20 @@
     .dashboard-layout {
       display: flex;
       flex-direction: column;
-      gap: var(--space-2);
+      gap: 6px;
     }
 
     .gauges-row {
       display: grid;
       grid-template-columns: 1fr 1fr;
-      gap: var(--space-2);
+      gap: 6px;
     }
 
     .card {
       background: var(--surface);
       border: 1px solid rgba(255, 255, 255, 0.05);
       border-radius: var(--radius);
-      padding: 12px;
+      padding: 8px 10px;
       display: flex;
       flex-direction: column;
       align-items: center;
@@ -494,7 +511,7 @@
       border: none;
       padding: 2px 0;
       align-items: stretch;
-      gap: 12px;
+      gap: 10px;
     }
 
     .card-title {
@@ -502,7 +519,7 @@
       letter-spacing: 0.3px;
       color: var(--muted);
       font-weight: 700;
-      margin-bottom: 6px;
+      margin-bottom: 2px;
       align-self: flex-start;
       white-space: nowrap;
       overflow: hidden;
@@ -514,7 +531,7 @@
     .gauge-wrapper {
       position: relative;
       width: 100%;
-      max-width: 158px;
+      max-width: 112px;
       aspect-ratio: 1 / 1;
       display: flex;
       align-items: center;
@@ -1001,7 +1018,7 @@
   <header>
     <div class="brand">
       <h1>MULTCAR</h1>
-      <span class="badge version-badge" id="appVersionBadge" title="Multcar Pro v1.8.1 — assinatura fixa + backup/restaurar config">v1.8.1</span>
+      <span class="badge version-badge" id="appVersionBadge" title="Multcar Pro v1.8.2 — Painel compacto, IA na barra, DTC 03/07/0A, combustível e reconexão">v1.8.2</span>
     </div>
     <div class="header-actions">
       <div class="status-badge" aria-live="polite">
@@ -1341,11 +1358,16 @@
     <!-- ==================== ABA 5: CONSUMO / VIAGEM ==================== -->
     <div class="tab-content" id="tabTrip">
       <div class="card card-stretch">
-        <div class="row-between">
+        <div class="row-between" style="flex-wrap:wrap;gap:8px;">
           <h2 class="section-title">Computador de bordo</h2>
-          <div class="row-actions">
+          <div class="row-actions" style="flex-wrap:wrap;gap:6px;">
+            <select id="fuelTypeSelect" class="input-field" aria-label="Tipo de combustível" style="min-height:36px;padding:4px 8px;width:auto;font-size:var(--text-sm);">
+              <option value="gasolina">Gasolina</option>
+              <option value="etanol">Etanol</option>
+              <option value="flex">Flex (50/50)</option>
+            </select>
             <label for="fuelPrice" class="helper-text" style="margin-top:0;">R$/L</label>
-            <input type="number" id="fuelPrice" class="input-price" value="5.89" step="0.1" aria-label="Preço do combustível por litro">
+            <input type="number" id="fuelPrice" class="input-price" value="5.89" step="0.01" aria-label="Preço do combustível por litro">
           </div>
         </div>
         <div class="module-grid">
@@ -1506,9 +1528,9 @@
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
       <span>Diagnóstico</span>
     </button>
-    <button class="nav-btn" type="button" data-nav="desempenho" aria-label="Desempenho">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2"/><path d="M9 2h6"/></svg>
-      <span>Desempenho</span>
+    <button class="nav-btn" type="button" data-nav="ia" aria-label="Mecânico IA">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.9 4.6L18.5 9.5l-4.6 1.9L12 16l-1.9-4.6L5.5 9.5l4.6-1.9L12 3z"/><path d="M19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9L19 15z"/></svg>
+      <span>IA</span>
     </button>
     <button class="nav-btn" type="button" data-nav="viagem" aria-label="Viagem">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg>
@@ -1565,16 +1587,13 @@
       diagnostico: [
         { id: 'tabDiagnostics', label: 'Falhas DTC' },
         { id: 'tabOscilloscope', label: 'Sonda' },
+        { id: 'tabBattery', label: 'Bateria' },
         { id: 'tabExtended', label: 'Dados PID' }
       ],
-      desempenho:  [
-        { id: 'tabPerformance', label: '0 a 100' },
-        { id: 'tabBattery', label: 'Bateria' }
-      ],
+      ia:          [{ id: 'tabAiMechanic', label: 'Mecânico IA' }],
       viagem:      [{ id: 'tabTrip', label: 'Viagem' }],
       mais:        [
-        { id: 'tabVehicleInfo', label: 'Veículo' },
-        { id: 'tabAiMechanic', label: 'Mecânico IA' }
+        { id: 'tabVehicleInfo', label: 'Veículo & Logs' }
       ]
     };
 
@@ -1689,16 +1708,73 @@
     let tripFuelLiters = 0;
     let lastTelemetryMs = 0; // última resposta real/simulada recebida (evita integrar dado velho)
 
+    const FUEL_TYPE_KEY = 'multcar_fuel_type';
+    const FUEL_FACTORS = {
+      gasolina: { factor: 0.00004, defaultPrice: '5.89', label: 'Gasolina' },
+      flex:     { factor: 0.000051, defaultPrice: '4.99', label: 'Flex (50/50)' },
+      etanol:   { factor: 0.000062, defaultPrice: '3.99', label: 'Etanol' }
+    };
+
+    function getActiveFuelType() {
+      const sel = document.getElementById('fuelTypeSelect');
+      const v = sel?.value || localStorage.getItem(FUEL_TYPE_KEY) || 'gasolina';
+      return FUEL_FACTORS[v] ? v : 'gasolina';
+    }
+
+    function loadFuelSettings() {
+      const sel = document.getElementById('fuelTypeSelect');
+      const priceEl = document.getElementById('fuelPrice');
+      const savedType = localStorage.getItem(FUEL_TYPE_KEY) || 'gasolina';
+      const type = FUEL_FACTORS[savedType] ? savedType : 'gasolina';
+      if (sel) sel.value = type;
+      if (priceEl) {
+        const savedPrice = localStorage.getItem(`multcar_fuel_price_${type}`) || localStorage.getItem('multcar_fuel_price') || FUEL_FACTORS[type].defaultPrice;
+        priceEl.value = savedPrice;
+      }
+    }
+
+    function bindFuelSettingsListeners() {
+      const sel = document.getElementById('fuelTypeSelect');
+      const priceEl = document.getElementById('fuelPrice');
+      if (sel) {
+        sel.addEventListener('change', () => {
+          const type = getActiveFuelType();
+          localStorage.setItem(FUEL_TYPE_KEY, type);
+          if (priceEl) {
+            priceEl.value = localStorage.getItem(`multcar_fuel_price_${type}`) || FUEL_FACTORS[type].defaultPrice;
+            localStorage.setItem('multcar_fuel_price', priceEl.value);
+          }
+          renderTripStats();
+        });
+      }
+      if (priceEl) {
+        const persistPrice = () => {
+          const type = getActiveFuelType();
+          const val = priceEl.value.trim();
+          if (val) {
+            localStorage.setItem(`multcar_fuel_price_${type}`, val);
+            localStorage.setItem('multcar_fuel_price', val);
+          }
+          renderTripStats();
+        };
+        priceEl.addEventListener('input', persistPrice);
+        priceEl.addEventListener('change', persistPrice);
+      }
+    }
+
+    loadFuelSettings();
+    bindFuelSettingsListeners();
+
     /**
      * Estimativa Speed-Density de vazão de combustível (L/h) para o SPE/4 1.4 Flex.
-     * Constante teórica ~0,00004 (1,4 L, 4 tempos, VE ~0,85, AFR 14,7, densidade ~0,74 kg/L).
-     * A v1.6.9 usava 0,00034 (~9x maior): mostrava ~10 L/h em marcha lenta e ~2 km/L na estrada.
+     * Ajusta o fator conforme o combustível selecionado (Gasolina 0,00004 | Flex 0,000051 | Etanol 0,000062).
      */
     function estimateFuelFlowLh(rpm, mapKpa, ltftPercent) {
       const sRpm = Math.max(rpm || 0, 0);
       const sMap = Math.max(mapKpa || 0, 15);
       const sLtft = isNaN(ltftPercent) ? 0 : ltftPercent;
-      return (sRpm * sMap * 0.00004) * (1 + (sLtft / 100));
+      const factor = FUEL_FACTORS[getActiveFuelType()].factor;
+      return (sRpm * sMap * factor) * (1 + (sLtft / 100));
     }
 
     function renderTripStats() {
@@ -3405,11 +3481,61 @@ Toque em <em>"⚙️ Provedores"</em> e cole sua chave de API (OpenRouter, Groq,
       return `${typePrefix}${digit1}${digit2}${b2.toString(16).padStart(2, '0')}`.toUpperCase();
     }
 
-    function handleDtcMessage(msg) {
-      // Resposta modo 03: [0x43][quantidade de DTCs][DTC hi][DTC lo]...
+    let dtcBuckets = { active: [], pending: [], permanent: [] };
+
+    function renderDtcBuckets() {
+      const dtcContainer = document.getElementById('dtcList');
+      if (!dtcContainer) return;
+      const groups = [
+        { key: 'active', label: 'Ativa (Modo 03)', color: 'var(--red)' },
+        { key: 'pending', label: 'Pendente (Modo 07)', color: 'var(--yellow)' },
+        { key: 'permanent', label: 'Permanente (Modo 0A)', color: '#38bdf8' }
+      ];
+      const allCodes = [];
+      dtcContainer.innerHTML = '';
+      groups.forEach((g) => {
+        (dtcBuckets[g.key] || []).forEach((code) => {
+          allCodes.push(code);
+          const desc = DTC_DB[code] || 'Código registrado na ECU GM Delphi. Consulte o Mecânico IA para detalhes.';
+          const row = document.createElement('div');
+          row.className = 'dtc-row';
+          row.innerHTML = `
+            <div class="dtc-code" style="color:${g.color};">${code} <small style="font-weight:500;color:var(--muted);">• ${g.label}</small></div>
+            <div class="dtc-desc">${desc}</div>
+          `;
+          dtcContainer.appendChild(row);
+        });
+      });
+
+      tripStats.dtcCount = allCodes.length;
+      if (allCodes.length === 0) {
+        dtcContainer.innerHTML = `
+          <div class="dtc-row clean">
+            <div class="dtc-code" style="color: var(--green);">NENHUMA FALHA ATIVA / PENDENTE</div>
+            <div class="dtc-desc">Modos 03, 07 e 0A verificados sem avarias registradas na memória.</div>
+          </div>
+        `;
+        return;
+      }
+      maybeTriggerLiveAlert('dtc_new', '⚠️ Falhas Detectadas', `${allCodes.length} código(s) em 03/07/0A: ${allCodes.join(', ')}.`);
+    }
+
+    function handleDtcMessage(msg, bucket = 'active') {
+      // Resposta modos 03/07/0A: [0x43|0x47|0x4A][qtd][DTC hi][DTC lo]...
       const count = (msg[1] ?? 0) & 0x7F;
-      const pairs = new Uint8Array(msg.slice(2, 2 + count * 2));
-      renderDtcResults(pairs, count);
+      const bytes = msg.slice(2, 2 + count * 2);
+      const codes = [];
+      for (let j = 0; j < bytes.length - 1; j += 2) {
+        const b1 = bytes[j];
+        const b2 = bytes[j + 1];
+        if (b1 === 0 && b2 === 0) continue;
+        if (b1 === 0xAA || b2 === 0xAA) continue;
+        if (b1 === 0xFF || b2 === 0xFF) continue;
+        codes.push(dtcPairToCode(b1, b2));
+      }
+      dtcBuckets[bucket] = codes;
+      logBle(`🔎 DTC ${bucket}: ${codes.length ? codes.join(', ') : 'nenhum'}`);
+      renderDtcBuckets();
     }
 
     function handleVinMessage(msg) {
@@ -3472,8 +3598,13 @@ Toque em <em>"⚙️ Provedores"</em> e cole sua chave de API (OpenRouter, Groq,
         logBle(`📊 Resposta OBD2: modo=41 PID=0x${pid.toString(16).toUpperCase().padStart(2, '0')} A=0x${a.toString(16).toUpperCase().padStart(2, '0')} B=0x${b.toString(16).toUpperCase().padStart(2, '0')} C=0x${c.toString(16).toUpperCase().padStart(2, '0')} D=0x${d.toString(16).toUpperCase().padStart(2, '0')}`);
         handleObdPidResponse(pid, a, b, c, d);
       } else if (msg[0] === 0x43) {
-        handleDtcMessage(msg);
+        handleDtcMessage(msg, 'active');
+      } else if (msg[0] === 0x47) {
+        handleDtcMessage(msg, 'pending');
+      } else if (msg[0] === 0x4A) {
+        handleDtcMessage(msg, 'permanent');
       } else if (msg[0] === 0x44) {
+        dtcBuckets = { active: [], pending: [], permanent: [] };
         const dtcCleanEl = document.getElementById('dtcList');
         if (dtcCleanEl) {
           dtcCleanEl.innerHTML = `
@@ -4246,6 +4377,8 @@ Toque em <em>"⚙️ Provedores"</em> e cole sua chave de API (OpenRouter, Groq,
         const mySession = ++ad10ReconnectSession;
         let triesCycle = 0;
         let droppedDuringReconnect = false;
+        const RECONNECT_DELAYS = [3000, 4000, 5000, 6000, 8000, 10000, 12000, 15000, 15000, 15000, 15000, 15000];
+        const MAX_RECONNECT_TRIES = RECONNECT_DELAYS.length;
         const scheduleNext = (delay) => {
           if (ad10ReconnectTimer) clearTimeout(ad10ReconnectTimer);
           ad10ReconnectTimer = setTimeout(tryReconnect, delay);
@@ -4256,11 +4389,11 @@ Toque em <em>"⚙️ Provedores"</em> e cole sua chave de API (OpenRouter, Groq,
           if (isConnectedBle) { ad10ReconnectInFlight = false; return; }
           triesCycle++;
           ad10ReconnectTries = triesCycle;
-          if (triesCycle > 6) {
+          if (triesCycle > MAX_RECONNECT_TRIES) {
             ad10ReconnectInFlight = false;
             ad10ReconnectTries = 0;
-            logBle('✖ Reconexão automática falhou após 6 tentativas.');
-            showToast('⚠️ Reconexão automática falhou', 'O AD10 não reconectou sozinho após 6 tentativas. Toque em <strong>Conectar</strong> para tentar novamente.', 'warning', 7000);
+            logBle(`✖ Reconexão automática falhou após ${MAX_RECONNECT_TRIES} tentativas.`);
+            showToast('⚠️ Reconexão automática falhou', `O AD10 não reconectou sozinho após ${MAX_RECONNECT_TRIES} tentativas. Toque em <strong>Conectar</strong> para tentar novamente.`, 'warning', 7000);
             return;
           }
           ad10ReconnectInFlight = true;
@@ -4268,7 +4401,7 @@ Toque em <em>"⚙️ Provedores"</em> e cole sua chave de API (OpenRouter, Groq,
           try {
             if (!window.capacitorCommunityBluetoothLe) throw new Error('BLE nativo indisponível');
             const BC = window.capacitorCommunityBluetoothLe.BleClient;
-            logBle(`↻ Tentativa de reconexão ${triesCycle}/6 (${mac})…`);
+            logBle(`↻ Tentativa de reconexão ${triesCycle}/${MAX_RECONNECT_TRIES} (${mac})…`);
             await BC.connect(mac, () => {
               // Queda durante o próprio setup é tratada pelo fluxo/catch abaixo
               if (ad10ReconnectInFlight) {
@@ -4310,15 +4443,16 @@ Toque em <em>"⚙️ Provedores"</em> e cole sua chave de API (OpenRouter, Groq,
             startPolling();
           } catch (e) {
             ad10ReconnectInFlight = false;
-            logBle(`↻ Falha na reconexão ${triesCycle}/6: ${e.message || e}`);
+            logBle(`↻ Falha na reconexão ${triesCycle}/${MAX_RECONNECT_TRIES}: ${e.message || e}`);
             if (mySession !== ad10ReconnectSession) return;
             if (!isConnectedBle) {
-              if (triesCycle < 6) {
-                scheduleNext(3000);
+              if (triesCycle < MAX_RECONNECT_TRIES) {
+                const nextDelay = RECONNECT_DELAYS[triesCycle - 1] || 15000;
+                scheduleNext(nextDelay);
               } else {
                 ad10ReconnectTries = 0;
-                logBle('✖ Reconexão automática falhou após 6 tentativas.');
-                showToast('⚠️ Reconexão automática falhou', 'O AD10 não reconectou sozinho após 6 tentativas. Toque em <strong>Conectar</strong> para tentar novamente.', 'warning', 7000);
+                logBle(`✖ Reconexão automática falhou após ${MAX_RECONNECT_TRIES} tentativas.`);
+                showToast('⚠️ Reconexão automática falhou', `O AD10 não reconectou sozinho após ${MAX_RECONNECT_TRIES} tentativas. Toque em <strong>Conectar</strong> para tentar novamente.`, 'warning', 7000);
               }
             }
           }
@@ -4387,7 +4521,7 @@ Toque em <em>"⚙️ Provedores"</em> e cole sua chave de API (OpenRouter, Groq,
       const can = document.getElementById('telemetryCanStatus')?.textContent || '--';
       const recentLogs = bleLogs.slice(-10).join('<br>');
       const msg = `
-        <strong>Versão do App:</strong> v1.8.1 (Build 26/12 — assinatura fixa + backup/restaurar config)<br>
+        <strong>Versão do App:</strong> v1.8.2 (Build 27/12 — Painel compacto, IA na barra, DTC 03/07/0A, combustível + reconexão)<br>
         <strong>Modo OBD Ativo:</strong> ${currentObdMode === 'AD10' ? '⚡ AD10 Nativo (binário 0xAA, cmd BIG-ENDIAN)' : '🔌 ELM327 Universal (AT ASCII)'}<br>
         <strong>Dispositivo:</strong> ${dev}<br>
         <strong>CAN Status:</strong> ${can}<br>
@@ -4714,16 +4848,21 @@ Toque em <em>"⚙️ Provedores"</em> e cole sua chave de API (OpenRouter, Groq,
         alert('Conecte ao AD10 via Bluetooth antes de varrer os DTCs (ou use ▶ Simular).');
         return;
       }
-      showToast('🔍 Varredura DTC', 'Consultando códigos de falha na ECU do motor...', 'info', 2000);
+      dtcBuckets = { active: [], pending: [], permanent: [] };
+      showToast('🔍 Varredura DTC', 'Consultando Modos 03 (ativas), 07 (pendentes) e 0A (permanentes)...', 'info', 3000);
       if (currentObdMode === 'AD10') {
-        // ⭐ MODO 03 (ler DTCs) — replica exata do app oficial (blecmd.log):
-        //    AA seq 0D 60 09 0B 08 07 DF 01 03 00 00 00 00 00 00 chk
-        //    (antes usavamos 0x6002 com payload errado -> nunca funcionava)
-        const dtcPayload = [0x0B, 0x08, 0x07, 0xDF, 0x01, 0x03, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00];
-        await sendCanFrame(buildAd10Packet(0x6009, dtcPayload));
+        const modes = [0x03, 0x07, 0x0A];
+        for (let i = 0; i < modes.length; i++) {
+          const dtcPayload = [0x0B, 0x08, 0x07, 0xDF, 0x01, modes[i], 0x00, 0x00, 0x00, 0x00, 0x00, 0x00];
+          await sendCanFrame(buildAd10Packet(0x6009, dtcPayload));
+          if (i < modes.length - 1) await new Promise(r => setTimeout(r, 350));
+        }
       } else {
         const enc = new TextEncoder();
-        await sendCanFrame(enc.encode("03\r"));
+        for (const cmd of ['03\r', '07\r', '0A\r']) {
+          await sendCanFrame(enc.encode(cmd));
+          await new Promise(r => setTimeout(r, 350));
+        }
       }
     });
 
