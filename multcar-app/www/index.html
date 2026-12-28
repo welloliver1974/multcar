@@ -1018,7 +1018,7 @@
   <header>
     <div class="brand">
       <h1>MULTCAR</h1>
-      <span class="badge version-badge" id="appVersionBadge" title="Multcar Pro v1.8.6 — BLE mais estável (220ms), filtro Drive e VIN/CALID 0x7E0">v1.8.6</span>
+      <span class="badge version-badge" id="appVersionBadge" title="Multcar Pro v1.8.7 — VIN prefixo AD10 corrigido + polling 350ms">v1.8.7</span>
     </div>
     <div class="header-actions">
       <div class="status-badge" aria-live="polite">
@@ -3620,13 +3620,13 @@ Toque em <em>"⚙️ Provedores"</em> e cole sua chave de API (OpenRouter, Groq,
           if (data[2] === 0x49 && data[3] === 0x02) {
             const prefix = data.slice(5).filter(b => b >= 0x20 && b <= 0x7E).map(b => String.fromCharCode(b)).join('');
             const el = document.getElementById('vehVin');
-            if (el && prefix && !el.textContent.includes('AD10') && el.textContent.length < 15) {
+            if (el && prefix && el.textContent.trim().startsWith('—')) {
               el.textContent = `${prefix}… (AD10 V01.20)`;
             }
           } else if (data[2] === 0x49 && data[3] === 0x04) {
             const prefix = data.slice(5).filter(b => b >= 0x20 && b <= 0x7E).map(b => String.fromCharCode(b)).join('');
             const el = document.getElementById('vehCalid');
-            if (el && prefix && !el.textContent.includes('AD10') && el.textContent.length < 15) {
+            if (el && prefix && el.textContent.trim().startsWith('—')) {
               el.textContent = `${prefix}… (AD10 V01.20)`;
             }
           }
@@ -4425,7 +4425,7 @@ Toque em <em>"⚙️ Provedores"</em> e cole sua chave de API (OpenRouter, Groq,
           if (!isPolling || !isConnectedBle || myGen !== pollGeneration) return;
 
           // Delay mais estável para não saturar a fila GATT do XTOOL AD10 (Write timeout 5s)
-          const delay = (rxCount > 0) ? 220 : 280;
+          const delay = (rxCount > 0) ? 350 : 420;
           pollingInterval = setTimeout(pollStep, delay);
         }
 
@@ -4623,7 +4623,7 @@ Toque em <em>"⚙️ Provedores"</em> e cole sua chave de API (OpenRouter, Groq,
       const can = document.getElementById('telemetryCanStatus')?.textContent || '--';
       const recentLogs = bleLogs.slice(-10).join('<br>');
       const msg = `
-        <strong>Versão do App:</strong> v1.8.6 (Build 28/12 — BLE 220ms, filtro Drive, VIN/CALID 0x7E0)<br>
+        <strong>Versão do App:</strong> v1.8.7 (Build 28/12 — VIN prefixo AD10 corrigido + polling 350ms)<br>
         <strong>Modo OBD Ativo:</strong> ${currentObdMode === 'AD10' ? '⚡ AD10 Nativo (binário 0xAA, cmd BIG-ENDIAN)' : '🔌 ELM327 Universal (AT ASCII)'}<br>
         <strong>Dispositivo:</strong> ${dev}<br>
         <strong>CAN Status:</strong> ${can}<br>

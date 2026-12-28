@@ -573,6 +573,14 @@ MAF alternativo. `setExtended()` atualiza os cards via `EXT_MAP` (PID → id do 
 - **Snapshot IA:** garante leitura confiável da tensão do alternador (`voltVal` / `aiDataVolt`) no prompt enviado ao Mecânico IA.
 - **Versões atualizadas:** `v1.8.6`, `versionCode 23`, Service Worker `multcar-pro-v1.8.6`.
 
+## 29. 🔧 v1.8.7 (28/12/2026) — VIN prefixo AD10 corrigido + polling `350ms`
+
+- **Bug de `#vehVin` corrigido:** o guarda `el.textContent.length < 15` ignorava `— (lendo da ECU...)` (19 chars), deixando o VIN travado mesmo após receber `9BG`. Trocado por `el.textContent.startsWith('—')` para exibir `9BG… (AD10 V01.20)` igual ao CALID (`126… (AD10 V01.20)`).
+- **Estabilidade BLE:** delay do `pollStep()` ampliado de `220/280 ms` → **`350/420 ms`** para reduzir ainda mais `Write timeout` no canal `0004` do AD10.
+- **Diagnóstico (`03/07/0A`) confirmado no log `18:28`:** ECU respondeu `43 00` / `47 00` / `4A 00` (o `P0300` pendente apagou sozinho após ciclo limpo).
+- **Versões atualizadas:** `v1.8.7`, `versionCode 24`, Service Worker `multcar-pro-v1.8.7`.
+
+
 
 
 
