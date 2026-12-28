@@ -1018,7 +1018,7 @@
   <header>
     <div class="brand">
       <h1>MULTCAR</h1>
-      <span class="badge version-badge" id="appVersionBadge" title="Multcar Pro v1.8.4 — DTC desc/IA, VIN/CALID ISO-TP e topo limpo">v1.8.4</span>
+      <span class="badge version-badge" id="appVersionBadge" title="Multcar Pro v1.8.5 — IA modelos reasoning (max_tokens + fallback) + DTCs no prompt">v1.8.5</span>
     </div>
     <div class="header-actions">
       <div class="status-badge" aria-live="polite">
@@ -2403,12 +2403,13 @@
           body: {
             model,
             messages: [{ role: 'user', content: 'Responda apenas: OK' }],
-            max_tokens: 16,
+            max_tokens: 128,
             temperature: 0
           }
         });
         const elapsed = ((Date.now() - t0) / 1000).toFixed(1);
-        const reply = (data.choices?.[0]?.message?.content || 'sem texto').trim().slice(0, 60);
+        const tMsg = data.choices?.[0]?.message || {};
+        const reply = ((tMsg.content || tMsg.reasoning_content || tMsg.reasoning || 'sem texto')).trim().slice(0, 60);
         setAiTestStatus(`✅ OK em ${elapsed}s — Resposta: "${reply}"`, '#4ade80');
       } catch (err) {
         setAiTestStatus(`❌ Falhou: ${err.message}`, '#f87171');
@@ -2470,7 +2471,9 @@
           carga: loadVal.textContent,
           ltft_flex: ltftVal.textContent
         },
-        dtc: document.getElementById('dtcList').innerText.includes('NENHUMA') ? 'Nenhum erro ativo' : 'Verificar falha'
+        dtc: (typeof dtcBuckets !== 'undefined' && (dtcBuckets.active.length || dtcBuckets.pending.length || dtcBuckets.permanent.length))
+          ? `Ativas: ${dtcBuckets.active.join(', ') || 'nenhuma'} | Pendentes: ${dtcBuckets.pending.join(', ') || 'nenhuma'} | Permanentes: ${dtcBuckets.permanent.join(', ') || 'nenhuma'}`
+          : (document.getElementById('dtcList').innerText.includes('NENHUMA') ? 'Nenhum erro ativo' : 'Verificar falha')
       };
 
       const systemPrompt = `Você é um Engenheiro Mecânico Chefe da GM especialista no motor SPE/4 1.4 Flex.
@@ -2510,12 +2513,22 @@ Toque em <em>"⚙️ Provedores"</em> e cole sua chave de API (OpenRouter, Groq,
             { role: 'user', content: promptContent }
           ],
           temperature: 0.3,
-          max_tokens: 600
+          max_tokens: 2048
         };
 
         const data = await aiHttpRequest({ url: endpoint, method: 'POST', headers, body: bodyData });
 
-        const reply = data.choices?.[0]?.message?.content || 'Sem resposta.';
+        const choice = data.choices?.[0] || {};
+        const msg = choice.message || {};
+        const rawContent = Array.isArray(msg.content)
+          ? msg.content.map(part => (typeof part === 'string' ? part : part?.text || '')).join('')
+          : (msg.content || '');
+        const cleanContent = rawContent.replace(/<think>[\s\S]*?<\/think>/gi, '').trim();
+        const reasoningFallback = (msg.reasoning_content || msg.reasoning || '').trim();
+        const reply = cleanContent
+          || reasoningFallback
+          || (choice.text || '').trim()
+          || `Sem resposta (motivo: ${choice.finish_reason || 'desconhecido'}). Tente outro modelo como meta/llama-3.3-70b-instruct ou llama-3.3-70b-versatile.`;
         aiResponseText.textContent = reply;
       } catch (err) {
         console.error(err);
@@ -4595,7 +4608,7 @@ Toque em <em>"⚙️ Provedores"</em> e cole sua chave de API (OpenRouter, Groq,
       const can = document.getElementById('telemetryCanStatus')?.textContent || '--';
       const recentLogs = bleLogs.slice(-10).join('<br>');
       const msg = `
-        <strong>Versão do App:</strong> v1.8.4 (Build 28/12 — DTC desc/IA, VIN/CALID com pausa, topo limpo)<br>
+        <strong>Versão do App:</strong> v1.8.5 (Build 28/12 — IA reasoning max_tokens=2048 + DTCs no prompt)<br>
         <strong>Modo OBD Ativo:</strong> ${currentObdMode === 'AD10' ? '⚡ AD10 Nativo (binário 0xAA, cmd BIG-ENDIAN)' : '🔌 ELM327 Universal (AT ASCII)'}<br>
         <strong>Dispositivo:</strong> ${dev}<br>
         <strong>CAN Status:</strong> ${can}<br>

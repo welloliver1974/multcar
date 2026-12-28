@@ -556,6 +556,16 @@ MAF alternativo. `setExtended()` atualiza os cards via `EXT_MAP` (PID → id do 
 - **Topo limpo:** botão **`Simular`** movido do `<header>` para **Mais → Veículo** (mantendo o mesmo `id="btnSimulate"`).
 - **Versões atualizadas:** `v1.8.4`, `versionCode 21`, Service Worker `multcar-pro-v1.8.4`.
 
+## 27. 🤖 v1.8.5 (28/12/2026) — Correção `Sem resposta.` na IA (modelos reasoning) + DTCs reais no prompt
+
+- **Causa do `Sem resposta.`:** modelos *reasoning* (como `nvidia/nemotron-3.5-super-vl-120b-a12b` e `deepseek-r1`) gastavam todo o limite `max_tokens: 600` pensando em `message.reasoning_content`, devolvendo `message.content` vazio (`HTTP 200`).
+- **Correção:**
+  - `max_tokens` ampliado de `600` → **`2048`** em `queryAiMechanic` (e `16` → `128` no botão **Testar**).
+  - Extração com suporte a array de conteúdo, limpeza de `<think>...</think>`, fallback para `reasoning_content` / `reasoning` / `text` e exibição do `finish_reason` caso venha vazio.
+  - `snapshot.dtc` agora envia os **códigos reais** de `dtcBuckets` (`active`, `pending`, `permanent`) em vez do texto genérico `'Verificar falha'`.
+- **Versões atualizadas:** `v1.8.5`, `versionCode 22`, Service Worker `multcar-pro-v1.8.5`.
+
+
 
 
 
