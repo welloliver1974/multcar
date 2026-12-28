@@ -565,6 +565,15 @@ MAF alternativo. `setExtended()` atualiza os cards via `EXT_MAP` (PID → id do 
   - `snapshot.dtc` agora envia os **códigos reais** de `dtcBuckets` (`active`, `pending`, `permanent`) em vez do texto genérico `'Verificar falha'`.
 - **Versões atualizadas:** `v1.8.5`, `versionCode 22`, Service Worker `multcar-pro-v1.8.5`.
 
+## 28. 📶 v1.8.6 (28/12/2026) — Estabilidade BLE (`220ms`), filtro Drive e VIN/CALID em `0x7E0`
+
+- **Estabilidade BLE:** delay do `pollStep()` aumentado de `90/150 ms` → **`220/280 ms`** para evitar saturar a fila GATT do XTOOL AD10 (`Write timeout` de 5s).
+- **Filtro Drive:** upload automático ao desconectar só dispara com **`bleLogs.length >= 50`** (antes enviava logs vazios/handshake de `371 B`).
+- **VIN / CALID (`09 02` / `09 04`):** pedidos direcionados ao ID físico da ECU (**`0x7E0`** em vez de `0x7DF`). Se o firmware `V01.20` responder só o 1º frame, exibe o prefixo lido (`9BG…` / `126…`) em vez de travar em `lendo da ECU...`.
+- **Snapshot IA:** garante leitura confiável da tensão do alternador (`voltVal` / `aiDataVolt`) no prompt enviado ao Mecânico IA.
+- **Versões atualizadas:** `v1.8.6`, `versionCode 23`, Service Worker `multcar-pro-v1.8.6`.
+
+
 
 
 

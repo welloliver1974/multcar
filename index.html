@@ -1018,7 +1018,7 @@
   <header>
     <div class="brand">
       <h1>MULTCAR</h1>
-      <span class="badge version-badge" id="appVersionBadge" title="Multcar Pro v1.8.5 — IA modelos reasoning (max_tokens + fallback) + DTCs no prompt">v1.8.5</span>
+      <span class="badge version-badge" id="appVersionBadge" title="Multcar Pro v1.8.6 — BLE mais estável (220ms), filtro Drive e VIN/CALID 0x7E0">v1.8.6</span>
     </div>
     <div class="header-actions">
       <div class="status-badge" aria-live="polite">
@@ -2466,7 +2466,9 @@
           rpm: rpmVal.textContent + ' RPM',
           velocidade: speedVal.textContent + ' km/h',
           temperatura_agua: tempVal.textContent + ' °C',
-          tensao_alternador: voltVal.textContent + ' V',
+          tensao_alternador: (voltVal.textContent && voltVal.textContent.trim() !== '--' && voltVal.textContent.trim() !== '0.00')
+            ? `${voltVal.textContent.trim()} V`
+            : (document.getElementById('aiDataVolt')?.textContent?.trim() || 'aguardando leitura'),
           pressao_map: mapVal.textContent + ' kPa',
           carga: loadVal.textContent,
           ltft_flex: ltftVal.textContent
@@ -3615,6 +3617,19 @@ Toque em <em>"⚙️ Provedores"</em> e cole sua chave de API (OpenRouter, Groq,
           msg = isotpTpState.bytes.slice(0, total);
           isotpTpState.active = false;
         } else {
+          if (data[2] === 0x49 && data[3] === 0x02) {
+            const prefix = data.slice(5).filter(b => b >= 0x20 && b <= 0x7E).map(b => String.fromCharCode(b)).join('');
+            const el = document.getElementById('vehVin');
+            if (el && prefix && !el.textContent.includes('AD10') && el.textContent.length < 15) {
+              el.textContent = `${prefix}… (AD10 V01.20)`;
+            }
+          } else if (data[2] === 0x49 && data[3] === 0x04) {
+            const prefix = data.slice(5).filter(b => b >= 0x20 && b <= 0x7E).map(b => String.fromCharCode(b)).join('');
+            const el = document.getElementById('vehCalid');
+            if (el && prefix && !el.textContent.includes('AD10') && el.textContent.length < 15) {
+              el.textContent = `${prefix}… (AD10 V01.20)`;
+            }
+          }
           sendIsoTpFlowControl();
         }
       } else if ((pci & 0xF0) === 0x20) {
@@ -4126,16 +4141,16 @@ Toque em <em>"⚙️ Provedores"</em> e cole sua chave de API (OpenRouter, Groq,
      * Resposta em multi-frame ISO-TP: 10 14 49 02 01 <17 chars> + 21 <continuacao>
      */
     async function sendAd10VinRequest() {
-      const payload = [0x0B, 0x08, 0x07, 0xDF, 0x02, 0x09, 0x02,
+      const payload = [0x0B, 0x08, 0x07, 0xE0, 0x02, 0x09, 0x02,
                        0x00, 0x00, 0x00, 0x00, 0x00];
-      logBle('→ Pedindo VIN da ECU (modo 09 PID 02)...');
+      logBle('→ Pedindo VIN da ECU (modo 09 PID 02, 0x7E0)...');
       await sendCanFrame(buildAd10Packet(0x6009, payload));
     }
 
     async function sendAd10CalidRequest() {
-      const payload = [0x0B, 0x08, 0x07, 0xDF, 0x02, 0x09, 0x04,
+      const payload = [0x0B, 0x08, 0x07, 0xE0, 0x02, 0x09, 0x04,
                        0x00, 0x00, 0x00, 0x00, 0x00];
-      logBle('→ Pedindo CALID da ECU (modo 09 PID 04)...');
+      logBle('→ Pedindo CALID da ECU (modo 09 PID 04, 0x7E0)...');
       await sendCanFrame(buildAd10Packet(0x6009, payload));
     }
 
@@ -4409,8 +4424,8 @@ Toque em <em>"⚙️ Provedores"</em> e cole sua chave de API (OpenRouter, Groq,
           // Se stopPolling() foi chamado durante o await acima, NÃO reagenda o loop
           if (!isPolling || !isConnectedBle || myGen !== pollGeneration) return;
 
-          // Delay curto para telemetria fluida (app oficial faz ~90ms)
-          const delay = (rxCount > 0) ? 90 : 150;
+          // Delay mais estável para não saturar a fila GATT do XTOOL AD10 (Write timeout 5s)
+          const delay = (rxCount > 0) ? 220 : 280;
           pollingInterval = setTimeout(pollStep, delay);
         }
 
@@ -4608,7 +4623,7 @@ Toque em <em>"⚙️ Provedores"</em> e cole sua chave de API (OpenRouter, Groq,
       const can = document.getElementById('telemetryCanStatus')?.textContent || '--';
       const recentLogs = bleLogs.slice(-10).join('<br>');
       const msg = `
-        <strong>Versão do App:</strong> v1.8.5 (Build 28/12 — IA reasoning max_tokens=2048 + DTCs no prompt)<br>
+        <strong>Versão do App:</strong> v1.8.6 (Build 28/12 — BLE 220ms, filtro Drive, VIN/CALID 0x7E0)<br>
         <strong>Modo OBD Ativo:</strong> ${currentObdMode === 'AD10' ? '⚡ AD10 Nativo (binário 0xAA, cmd BIG-ENDIAN)' : '🔌 ELM327 Universal (AT ASCII)'}<br>
         <strong>Dispositivo:</strong> ${dev}<br>
         <strong>CAN Status:</strong> ${can}<br>
