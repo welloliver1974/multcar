@@ -1018,7 +1018,7 @@
   <header>
     <div class="brand">
       <h1>MULTCAR</h1>
-      <span class="badge version-badge" id="appVersionBadge" title="Multcar Pro v1.8.3 — assinatura fixa real + VIN/CALID Modo 09">v1.8.3</span>
+      <span class="badge version-badge" id="appVersionBadge" title="Multcar Pro v1.8.4 — DTC desc/IA, VIN/CALID ISO-TP e topo limpo">v1.8.4</span>
     </div>
     <div class="header-actions">
       <div class="status-badge" aria-live="polite">
@@ -1026,7 +1026,6 @@
         <span id="connText">Off</span>
       </div>
       <button class="btn btn-secondary btn-sm" id="btnInstallPwa" style="display: none;" aria-label="Instalar aplicativo">Instalar</button>
-      <button class="btn btn-secondary btn-sm" id="btnSimulate" aria-label="Alternar modo simulação">Simular</button>
       <button class="btn btn-sm" id="btnConnectBle" aria-label="Conectar ao adaptador Bluetooth AD10">Conectar</button>
     </div>
   </header>
@@ -1447,7 +1446,8 @@
           </div>
         </div>
         <button class="btn btn-ai btn-block" type="button" onclick="readVehicleInfoFromEcu();" style="margin-bottom:8px;">Ler Chassi (VIN) e Calibração (CALID)</button>
-        <button class="btn btn-secondary btn-block" type="button" onclick="showBleDiagnosticInfo();">Abrir diagnóstico BLE e logs</button>
+        <button class="btn btn-secondary btn-block" type="button" onclick="showBleDiagnosticInfo();" style="margin-bottom:8px;">Abrir diagnóstico BLE e logs</button>
+        <button class="btn btn-secondary btn-block" id="btnSimulate" type="button" aria-label="Alternar modo simulação">Simular</button>
       </div>
 
       <div class="card card-stretch" style="margin-top:12px;">
@@ -3484,6 +3484,13 @@ Toque em <em>"⚙️ Provedores"</em> e cole sua chave de API (OpenRouter, Groq,
 
     let dtcBuckets = { active: [], pending: [], permanent: [] };
 
+    function askAiAboutDtc(code, label, desc) {
+      const iaBtn = document.querySelector('.nav-btn[data-nav="ia"]');
+      if (iaBtn) iaBtn.click();
+      const q = `Meu Prisma 1.4 SPE/4 Flex registrou o código ${code} (${label}): ${desc}. O que pode ser e o que devo verificar primeiro?`;
+      if (typeof queryAiMechanic === 'function') queryAiMechanic(q);
+    }
+
     function renderDtcBuckets() {
       const dtcContainer = document.getElementById('dtcList');
       if (!dtcContainer) return;
@@ -3497,13 +3504,21 @@ Toque em <em>"⚙️ Provedores"</em> e cole sua chave de API (OpenRouter, Groq,
       groups.forEach((g) => {
         (dtcBuckets[g.key] || []).forEach((code) => {
           allCodes.push(code);
-          const desc = DTC_DB[code] || 'Código registrado na ECU GM Delphi. Consulte o Mecânico IA para detalhes.';
+          const entry = DTC_DB[code];
+          const desc = typeof entry === 'object' && entry
+            ? entry.desc
+            : (typeof entry === 'string' ? entry : 'Código registrado na ECU GM Delphi. Consulte o Mecânico IA para detalhes.');
+          const rec = typeof entry === 'object' && entry && entry.rec ? entry.rec : '';
           const row = document.createElement('div');
           row.className = 'dtc-row';
           row.innerHTML = `
-            <div class="dtc-code" style="color:${g.color};">${code} <small style="font-weight:500;color:var(--muted);">• ${g.label}</small></div>
-            <div class="dtc-desc">${desc}</div>
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+              <div class="dtc-code" style="color:${g.color};">${code} <small style="font-weight:500;color:var(--muted);">• ${g.label}</small></div>
+              <button class="btn btn-secondary btn-sm" type="button" style="min-height:30px;padding:4px 8px;font-size:12px;">Perguntar à IA</button>
+            </div>
+            <div class="dtc-desc">${desc}${rec ? `<br><small style="color:var(--muted);">💡 ${rec}</small>` : ''}</div>
           `;
+          row.querySelector('button').addEventListener('click', () => askAiAboutDtc(code, g.label, desc));
           dtcContainer.appendChild(row);
         });
       });
@@ -3559,10 +3574,12 @@ Toque em <em>"⚙️ Provedores"</em> e cole sua chave de API (OpenRouter, Groq,
       logBle(`🧬 CALID lido da ECU: ${calid.slice(0, 16)}`);
     }
 
+    let pausePollingUntil = 0;
     function sendIsoTpFlowControl() {
       if (currentObdMode !== 'AD10' || !isConnectedBle) return;
-      // Flow Control CTS (30 00 00...) para 0x7E0: pede os frames consecutivos (21, 22...)
-      const fcPayload = [0x0B, 0x08, 0x07, 0xE0, 0x30, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00];
+      pausePollingUntil = Math.max(pausePollingUntil, Date.now() + 900);
+      // Flow Control CTS (BS=0, STmin=0x14 = 20ms) para 0x7E0: dá tempo para frames 21, 22...
+      const fcPayload = [0x0B, 0x08, 0x07, 0xE0, 0x30, 0x00, 0x14, 0x00, 0x00, 0x00, 0x00, 0x00];
       sendCanFrame(buildAd10Packet(0x6009, fcPayload)).catch(() => {});
     }
 
@@ -4114,16 +4131,18 @@ Toque em <em>"⚙️ Provedores"</em> e cole sua chave de API (OpenRouter, Groq,
         showToast('⚠️ Sem conexão', 'Conecte ao AD10 antes de ler VIN e CALID.', 'warning', 3500);
         return;
       }
-      showToast('🔍 Lendo ECU', 'Solicitando Chassi (VIN) e Calibração (CALID)...', 'info', 2500);
+      pausePollingUntil = Date.now() + 2600;
+      showToast('🔍 Lendo ECU', 'Pausando leituras por 2s para ler Chassi (VIN) e Calibração (CALID)...', 'info', 2600);
       try {
         if (currentObdMode === 'AD10') {
           await sendAd10VinRequest();
-          await new Promise(r => setTimeout(r, 450));
+          await new Promise(r => setTimeout(r, 900));
           await sendAd10CalidRequest();
+          await new Promise(r => setTimeout(r, 900));
         } else {
           const enc = new TextEncoder();
           await sendCanFrame(enc.encode('0902\r'));
-          await new Promise(r => setTimeout(r, 450));
+          await new Promise(r => setTimeout(r, 900));
           await sendCanFrame(enc.encode('0904\r'));
         }
       } catch (e) {
@@ -4293,6 +4312,10 @@ Toque em <em>"⚙️ Provedores"</em> e cole sua chave de API (OpenRouter, Groq,
 
         async function pollStep() {
           if (!isPolling || !isConnectedBle || myGen !== pollGeneration) return;
+          if (Date.now() < pausePollingUntil) {
+            pollingInterval = setTimeout(pollStep, 200);
+            return;
+          }
 
           // Proteção contra canal TX ausente/quebrado (3 falhas seguidas de escrita)
           if (ad10TxFailStreak >= 3) {
@@ -4572,7 +4595,7 @@ Toque em <em>"⚙️ Provedores"</em> e cole sua chave de API (OpenRouter, Groq,
       const can = document.getElementById('telemetryCanStatus')?.textContent || '--';
       const recentLogs = bleLogs.slice(-10).join('<br>');
       const msg = `
-        <strong>Versão do App:</strong> v1.8.3 (Build 27/12 — assinatura fixa real + VIN/CALID Modo 09)<br>
+        <strong>Versão do App:</strong> v1.8.4 (Build 28/12 — DTC desc/IA, VIN/CALID com pausa, topo limpo)<br>
         <strong>Modo OBD Ativo:</strong> ${currentObdMode === 'AD10' ? '⚡ AD10 Nativo (binário 0xAA, cmd BIG-ENDIAN)' : '🔌 ELM327 Universal (AT ASCII)'}<br>
         <strong>Dispositivo:</strong> ${dev}<br>
         <strong>CAN Status:</strong> ${can}<br>

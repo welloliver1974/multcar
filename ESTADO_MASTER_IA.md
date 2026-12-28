@@ -547,7 +547,15 @@ MAF alternativo. `setExtended()` atualiza os cards via `EXT_MAP` (PID → id do 
 
 ## 25. 📝 Backlog / Próximas ideias (a fazer quando juntar mais itens)
 
-- **Botão `Simular`:** tirar do cabeçalho (deixando só `MULTCAR` + status `AD10 OK` + `Conectar/Desconectar`) e mover para dentro de **Mais → Veículo** (junto de *Diagnóstico BLE e logs*), liberando espaço no topo e evitando toque acidental.
+- ~~**Botão `Simular`:** mover do cabeçalho para **Mais → Veículo**.~~ *(feito na `v1.8.4`!)*
+
+## 26. ✅ v1.8.4 (28/12/2026) — `P0300` legível, botão IA na falha, VIN/CALID com pausa e topo limpo
+
+- **Falha `P0300` capturada no log real (`28/12`, Modo `07` Pendente):** `DTC_DB[code]` era objeto (`{ desc, rec }`), gerando `[object Object]` em `renderDtcBuckets`. Corrigido para exibir descrição + recomendação + botão **Perguntar à IA** em cada código.
+- **VIN (`09 02`) e CALID (`09 04`):** log provou que a ECU respondia `9BG...` e `126...`, mas o polling atropelava 118 ms depois. Adicionado `pausePollingUntil` durante `readVehicleInfoFromEcu()` (~2,2 s) e `STmin = 0x14` (20 ms) no Flow Control ISO-TP.
+- **Topo limpo:** botão **`Simular`** movido do `<header>` para **Mais → Veículo** (mantendo o mesmo `id="btnSimulate"`).
+- **Versões atualizadas:** `v1.8.4`, `versionCode 21`, Service Worker `multcar-pro-v1.8.4`.
+
 
 
 
