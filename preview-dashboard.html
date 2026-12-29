@@ -1018,7 +1018,7 @@
   <header>
     <div class="brand">
       <h1>MULTCAR</h1>
-      <span class="badge version-badge" id="appVersionBadge" title="Multcar Pro v1.8.9 — AD10 request-response, watchdog RX e reconexão blindada">v1.8.9</span>
+      <span class="badge version-badge" id="appVersionBadge" title="Multcar Pro v1.9.0 — Protocolo oficial AD10 1:1 (KEEP_LINE + AFC_CTRL), VIN completo e tanque %">v1.9.0</span>
     </div>
     <div class="header-actions">
       <div class="status-badge" aria-live="polite">
@@ -1211,15 +1211,17 @@
             <div class="trip-val-row">
               <span class="trip-val" id="dashTripTime">00:00:00</span>
             </div>
-            <div class="trip-sub" id="dashTripSub">Sessão atual</div>
+            <div class="trip-sub" id="dashTripSub">0,0 km nesta sessão</div>
           </div>
 
           <div class="trip-tile">
-            <div class="trip-label">Recorde 0–100</div>
+            <div class="trip-label">Nível do tanque</div>
             <div class="trip-val-row">
-              <span class="trip-val" id="dashBest0to100">-- s</span>
+              <span class="trip-val" id="dashFuelLevelVal">--%</span>
             </div>
-            <div class="trip-sub" id="dash0to100Status">Pronto para acelerar</div>
+            <div class="bar-wrap">
+              <div class="bar-fill" id="dashFuelLevelBar"></div>
+            </div>
           </div>
         </div>
       </div>
@@ -1855,6 +1857,7 @@
       const m = String(Math.floor((totalSec % 3600) / 60)).padStart(2, '0');
       const s = String(totalSec % 60).padStart(2, '0');
       if (dashTripTime) dashTripTime.textContent = `${h}:${m}:${s}`;
+      if (dashTripSub) dashTripSub.textContent = `${tripDistanceKm.toFixed(1).replace('.', ',')} km nesta sessão`;
     }, 1000);
 
     // Botão de Parecer de Voz IA Rápido
@@ -3237,7 +3240,19 @@ Toque em <em>"⚙️ Provedores"</em> e cole sua chave de API (OpenRouter, Groq,
         case 0x1C: setExtended('1C','Padrão OBD', '0x'+a.toString(16).toUpperCase().padStart(2,'0')); break;
         case 0x1F: setExtended('1F','Tempo desde partida', ((a*256)+b)+' s'); break;
         case 0x2E: setExtended('2E','Purga evaporativa', Math.round(a*100/255)+'%'); break;
-        case 0x2F: setExtended('2F','Nível de combustível', Math.round(a*100/255)+'%'); break;
+        case 0x2F: {
+          const rawPct = Math.max(0, Math.min(100, (a * 100) / 255));
+          if (!window._fuelLevelSamples) window._fuelLevelSamples = [];
+          window._fuelLevelSamples.push(rawPct);
+          if (window._fuelLevelSamples.length > 5) window._fuelLevelSamples.shift();
+          const avgPct = Math.round(window._fuelLevelSamples.reduce((s, v) => s + v, 0) / window._fuelLevelSamples.length);
+          setExtended('2F', 'Nível de combustível', avgPct + '%');
+          const fv = document.getElementById('dashFuelLevelVal');
+          const fb = document.getElementById('dashFuelLevelBar');
+          if (fv) fv.textContent = avgPct + '%';
+          if (fb) fb.style.width = avgPct + '%';
+          break;
+        }
         case 0x30: setExtended('30','Aquecimentos desde apagar falhas', a); break;
         case 0x31: setExtended('31','Distância desde apagar falhas', ((a*256)+b)+' km'); break;
         case 0x32: {
@@ -3669,7 +3684,7 @@ Toque em <em>"⚙️ Provedores"</em> e cole sua chave de API (OpenRouter, Groq,
               el.textContent = `${prefix}… (AD10 V01.20)`;
             }
           }
-          sendIsoTpFlowControl();
+          // Hardware Flow Control (AFC_CTRL=1, sub 0x13/0x14/0x15 em AA 07) envia CTS automaticamente no firmware do AD10
         }
       } else if ((pci & 0xF0) === 0x20) {
         // Consecutive Frame: sequência em pci&0F, dados em data[1..7]
@@ -3927,6 +3942,9 @@ Toque em <em>"⚙️ Provedores"</em> e cole sua chave de API (OpenRouter, Groq,
                 logBle(lastWriteInfo);
                 return;
               }
+            }
+            if (i + 20 < frameBytes.length) {
+              await new Promise(r => setTimeout(r, 60));
             }
           }
           return;
@@ -4195,16 +4213,16 @@ Toque em <em>"⚙️ Provedores"</em> e cole sua chave de API (OpenRouter, Groq,
      * Resposta em multi-frame ISO-TP: 10 14 49 02 01 <17 chars> + 21 <continuacao>
      */
     async function sendAd10VinRequest() {
-      const payload = [0x0B, 0x08, 0x07, 0xE0, 0x02, 0x09, 0x02,
+      const payload = [0x0B, 0x08, 0x07, 0xDF, 0x02, 0x09, 0x02,
                        0x00, 0x00, 0x00, 0x00, 0x00];
-      logBle('→ Pedindo VIN da ECU (modo 09 PID 02, 0x7E0)...');
+      logBle('→ Pedindo VIN da ECU (modo 09 PID 02, 0x7DF — oficial)...');
       await sendCanFrame(buildAd10Packet(0x6009, payload));
     }
 
     async function sendAd10CalidRequest() {
-      const payload = [0x0B, 0x08, 0x07, 0xE0, 0x02, 0x09, 0x04,
+      const payload = [0x0B, 0x08, 0x07, 0xDF, 0x02, 0x09, 0x04,
                        0x00, 0x00, 0x00, 0x00, 0x00];
-      logBle('→ Pedindo CALID da ECU (modo 09 PID 04, 0x7E0)...');
+      logBle('→ Pedindo CALID da ECU (modo 09 PID 04, 0x7DF)...');
       await sendCanFrame(buildAd10Packet(0x6009, payload));
     }
 
@@ -4281,48 +4299,107 @@ Toque em <em>"⚙️ Provedores"</em> e cole sua chave de API (OpenRouter, Groq,
       ad10LastRxTs = Date.now();
 
       try {
-        // 1) Identificação do dongle (0x6002) — valida o framing de ponta a ponta
-        if (!isConnectedBle) return;
-        await sendAd10ObdCommand([AD10_OBD.SN]);
-        await new Promise(r => setTimeout(r, 150));
-        if (!isConnectedBle) return;
-        await sendAd10ObdCommand([AD10_OBD.VERSION]);
-        await new Promise(r => setTimeout(r, 150));
-        if (!isConnectedBle) return;
-        await sendAd10ObdCommand([AD10_OBD.VOLT]);
-        await new Promise(r => setTimeout(r, 150));
-        if (!isConnectedBle) return;
-        await sendAd10ObdCommand([AD10_OBD.CAN_TYPE]);
-        await new Promise(r => setTimeout(r, 150));
+        // Helper local: envia pacote AD10 e aguarda o ACK/resposta pelo seq
+        const sendAndWait = async (pkt, label, timeoutMs = 1200) => {
+          if (!isConnectedBle) return false;
+          if (label) logBle(label);
+          const w = waitForAd10Seq(pkt[1], timeoutMs);
+          await sendCanFrame(pkt);
+          return await w;
+        };
+
+        // ⭐ SEQUÊNCIA 1:1 DO APP OFICIAL (blecmd_oficial.log, 15/11 — 0 quedas, VIN 17 chars):
+        // 1) Sonda inicial de tensão (0x6002 01 80)
+        await sendAndWait(buildAd10Packet(AD10.CMD_OBD, [1, AD10_OBD.VOLT]), '→ [Oficial] Sonda tensão (0x6002 01 80)...', 800);
         if (!isConnectedBle) return;
 
-        // ⭐ SEQUENCIA EXATA do app oficial (blecmd.log 15/11):
-        //    o oficial NUNCA envia can_scan (0x6003) — vai direto:
-        //    0x6001 (config) -> 0x6009 (pedido) -> recebe 0x600A com dados.
-        logBle('→ Config CAN (0x6001) identica ao app oficial...');
-        await sendAd10ConfigCommand(buildAd10CanConfigEntries());
-        await new Promise(r => setTimeout(r, 150));
+        // 2) AA 02 — Config CAN base (12 subs: 500k, proto 00, keep_line=0)
+        await sendAndWait(
+          buildAd10Packet(AD10.CMD_CONFIG, buildAd10ConfigPayload(buildAd10CanConfigEntries())),
+          '→ [Oficial AA 02] Config CAN base (0x6001, 12 subs)...',
+          1200
+        );
         if (!isConnectedBle) return;
 
-        logBle('→ Pedido OBD2 (0x6009) — igual ao app oficial...');
-        await sendAd10ObdRequestOficial(0x0C);
-        await new Promise(r => setTimeout(r, 200));
+        // 3) AA 03 & AA 04 — Sonda PID 0x00 (2x, igual ao oficial)
+        await sendAd10ObdRequestOficial(0x00, true, 900);
+        if (!isConnectedBle) return;
+        await sendAd10ObdRequestOficial(0x00, true, 900);
         if (!isConnectedBle) return;
 
-        // VIN da ECU (modo 09 PID 02) — apenas na 1ª conexão (no auto-reconnect evita tráfego extra)
+        // 4) AA 05 — Define keep-alive automático de hardware (01 00 a cada 800 ms = 0x0320)
+        const keepLineEntries = [
+          [0x08, [0x0B]],
+          [0x09, [0x08, 0x07, 0xDF, 0x02, 0x01, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00]],
+          [0x0B, [0xFF, 0xFF]],
+          [0x0A, [0x03, 0x20]]
+        ];
+        await sendAndWait(
+          buildAd10Packet(AD10.CMD_CONFIG, buildAd10ConfigPayload(keepLineEntries)),
+          '→ [Oficial AA 05] Config keep-alive hardware (01 00 @ 800 ms)...',
+          1200
+        );
+        if (!isConnectedBle) return;
+
+        // 5) AA 06 — LIGA KEEP_LINE = 1 no firmware do AD10 (antes mandávamos 0!)
+        await sendAndWait(
+          buildAd10Packet(AD10.CMD_CONFIG, buildAd10ConfigPayload([[AD10_CFG.KEEP_LINE, [0x01]]])),
+          '→ [Oficial AA 06] Ativando KEEP_LINE=1...',
+          1000
+        );
+        if (!isConnectedBle) return;
+
+        // 6) AA 07 — LIGA Flow Control ISO-TP por hardware (AFC_CTRL=1, CTS 30 00 00...)
+        const afcEntries = [
+          [0x14, [0x08]],
+          [0x15, [0x30, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00]],
+          [0x13, [0x01]]
+        ];
+        await sendAndWait(
+          buildAd10Packet(AD10.CMD_CONFIG, buildAd10ConfigPayload(afcEntries)),
+          '→ [Oficial AA 07] Ativando ISO-TP Flow Control por hardware (AFC_CTRL=1)...',
+          1000
+        );
+        if (!isConnectedBle) return;
+
+        // 7) AA 08 — Filtro CAN para o ID de RESPOSTA da ECU (0x07E8)
+        const rxFilterEntries = [
+          [AD10_CFG.FILTER_TYPE, [0x02]],
+          [AD10_CFG.FILTER_CNT,  [0x02]],
+          [AD10_CFG.FILTER_ID,   [0x00, 0x00, 0x07, 0xE8, 0x00, 0x00, 0x00, 0x00]]
+        ];
+        await sendAndWait(
+          buildAd10Packet(AD10.CMD_CONFIG, buildAd10ConfigPayload(rxFilterEntries)),
+          '→ [Oficial AA 08] Filtro RX CAN 0x07E8...',
+          1000
+        );
+        if (!isConnectedBle) return;
+
+        // 8) AA 09 — Confirma resposta com PID 0x00
+        await sendAd10ObdRequestOficial(0x00, true, 900);
+        if (!isConnectedBle) return;
+
+        // 9) AA 0A..0E — Identificação do dongle (SN, versão, tensão, status, baud 0x86)
+        for (const sub of [AD10_OBD.SN, AD10_OBD.VERSION, AD10_OBD.VOLT, AD10_OBD.CUR_STATUS ?? 0x83, 0x86]) {
+          await sendAndWait(buildAd10Packet(AD10.CMD_OBD, [1, sub]), null, 700);
+          if (!isConnectedBle) return;
+        }
+
+        // 10) AA 0F — VIN completo (09 02 via 0x07DF) apenas na 1ª conexão (agora com AFC_CTRL=1!)
         if (!isAutoReconnect) {
           await sendAd10VinRequest();
-          await new Promise(r => setTimeout(r, 200));
+          await new Promise(r => setTimeout(r, 350));
           if (!isConnectedBle) return;
         } else {
           logBle('↪ Auto-reconnect: pulando pedido 09 02 (VIN) para estabilizar o link.');
         }
 
+        ad10LastRxTs = Date.now();
         if (statusEl) {
           statusEl.textContent = 'AD10 500k';
           statusEl.style.color = 'var(--green)';
         }
-        logBle('Handshake AD10 concluído. Varredura automática iniciada...');
+        logBle('Handshake oficial AD10 concluído (KEEP_LINE=1, AFC_CTRL=1, RX=0x07E8).');
       } catch (e) {
         logBle(`Erro no handshake AD10: ${e.message || e}`);
       }
@@ -4487,13 +4564,24 @@ Toque em <em>"⚙️ Provedores"</em> e cole sua chave de API (OpenRouter, Groq,
                 await sendCanFrame(probePkt);
                 gotRx = await probeWait;
                 if (!isPolling || !isConnectedBle || myGen !== pollGeneration) return;
-                pollingInterval = setTimeout(pollStep, gotRx ? 150 : 1100);
+                pollingInterval = setTimeout(pollStep, gotRx ? 120 : 1100);
+                return;
+              }
+              // Keepalive de software igual ao app oficial: 0x6002 01 80 (tensão) a cada ~16 s
+              if (!window._ad10LastVoltProbeTs || (Date.now() - window._ad10LastVoltProbeTs) > 16000) {
+                window._ad10LastVoltProbeTs = Date.now();
+                const voltPkt = buildAd10Packet(AD10.CMD_OBD, [1, AD10_OBD.VOLT]);
+                const voltWait = waitForAd10Seq(voltPkt[1], 700);
+                await sendCanFrame(voltPkt);
+                gotRx = await voltWait;
+                if (!isPolling || !isConnectedBle || myGen !== pollGeneration) return;
+                pollingInterval = setTimeout(pollStep, gotRx ? 45 : 200);
                 return;
               }
               gotRx = await sendAd10ObdRequestOficial(pid, true, 850);
               if (!isPolling || !isConnectedBle || myGen !== pollGeneration) return;
-              // Request-response real: só manda o próximo após o RX chegar (com folga curta de 110ms)
-              pollingInterval = setTimeout(pollStep, gotRx ? 110 : 300);
+              // Request-response no ritmo oficial (folga curta de 45 ms após RX)
+              pollingInterval = setTimeout(pollStep, gotRx ? 45 : 250);
               return;
             } else {
               // Modo Universal ELM327: comandos ASCII limpos
@@ -4534,6 +4622,7 @@ Toque em <em>"⚙️ Provedores"</em> e cole sua chave de API (OpenRouter, Groq,
     let ad10ReconnectTries = 0;
     let ad10ReconnectInFlight = false;
     let ad10ReconnectSession = 0;
+    let bleConnId = 0; // ignora callbacks de disconnect atrasados de conexões antigas
     let ad10SuppressAutoReconnect = false; // desconexão manual em andamento
 
     function cancelAd10AutoReconnect() {
@@ -4599,7 +4688,12 @@ Toque em <em>"⚙️ Provedores"</em> e cole sua chave de API (OpenRouter, Groq,
                 return;
               }
             }
+            const connId = ++bleConnId;
             await BC.connect(mac, () => {
+              if (connId !== bleConnId) {
+                logBle('⟂ Queda atrasada de conexão antiga (ignorada)');
+                return;
+              }
               // Queda durante o próprio setup é tratada pelo fluxo/catch abaixo
               if (ad10ReconnectInFlight) {
                 droppedDuringReconnect = true;
@@ -4723,7 +4817,7 @@ Toque em <em>"⚙️ Provedores"</em> e cole sua chave de API (OpenRouter, Groq,
       const can = document.getElementById('telemetryCanStatus')?.textContent || '--';
       const recentLogs = bleLogs.slice(-10).join('<br>');
       const msg = `
-        <strong>Versão do App:</strong> v1.8.9 (Build 29/12 — request-response AD10, watchdog RX, reconexão blindada)<br>
+        <strong>Versão do App:</strong> v1.9.0 (Build 29/12 — protocolo oficial AD10 1:1, VIN 17 chars, tanque %)<br>
         <strong>Modo OBD Ativo:</strong> ${currentObdMode === 'AD10' ? '⚡ AD10 Nativo (binário 0xAA, cmd BIG-ENDIAN)' : '🔌 ELM327 Universal (AT ASCII)'}<br>
         <strong>Dispositivo:</strong> ${dev}<br>
         <strong>CAN Status:</strong> ${can}<br>
@@ -4875,7 +4969,12 @@ Toque em <em>"⚙️ Provedores"</em> e cole sua chave de API (OpenRouter, Groq,
           if (lastMac) {
             try {
               showToast('🔌 Reconectando', `Conectando diretamente ao AD10 (${lastMac})...`, 'info', 0);
+              const connId = ++bleConnId;
               await BleClient.connect(lastMac, () => {
+                if (connId !== bleConnId) {
+                  logBle('⟂ Queda atrasada de conexão antiga (ignorada)');
+                  return;
+                }
                 onUnexpectedBleDisconnect();
               });
 
@@ -4911,7 +5010,12 @@ Toque em <em>"⚙️ Provedores"</em> e cole sua chave de API (OpenRouter, Groq,
               try { await BleClient.stopLEScan(); } catch {}
               showToast('🔌 AD10 Encontrado!', `Conectando automaticamente ao ${devName}...`, 'info', 0);
 
+              const connId = ++bleConnId;
               await BleClient.connect(devId, () => {
+                if (connId !== bleConnId) {
+                  logBle('⟂ Queda atrasada de conexão antiga (ignorada)');
+                  return;
+                }
                 onUnexpectedBleDisconnect();
               });
 
@@ -5052,6 +5156,7 @@ Toque em <em>"⚙️ Provedores"</em> e cole sua chave de API (OpenRouter, Groq,
         return;
       }
       dtcBuckets = { active: [], pending: [], permanent: [] };
+      pausePollingUntil = Date.now() + 1800;
       showToast('🔍 Varredura DTC', 'Consultando Modos 03 (ativas), 07 (pendentes) e 0A (permanentes)...', 'info', 3000);
       if (currentObdMode === 'AD10') {
         const modes = [0x03, 0x07, 0x0A];

@@ -149,3 +149,40 @@ RX 55 05 0D 60 0A 0B 08 07 E8 04 41 0C 15 FB AA AA AA 83
 
 **Estado final:** app completo e funcional (v1.6.3). O protocolo deste documento
 está **100% confirmado no veículo**.
+
+---
+
+## 6. 🔥 REVISÃO COMPLETA (29/12/2026 — `v1.9.0`): pacotes `AA 05..08` que faltavam!
+
+Uma nova varredura completa das **12.000 linhas** do `blecmd_oficial.log` (2 sessões: `11:42` e `11:46`, **zero quedas internas**) revelou **4 pacotes `0x6001` adicionais** que ainda não enviávamos:
+
+```
+AA 05 16 60 01 04 08 0B 09 08 07 DF 02 01 00 00 00 00 00 00 0B FF FF 0A 03 20 8D
+  → sub 08=0B (len), 09=[08 07 DF 02 01 00 00 00 00 00 00] (frame keep-alive),
+    0B=FF FF (count), 0A=03 20 (intervalo 800 ms)
+
+AA 06 04 60 01 01 07 01 64
+  → sub 07=01 (LIGA KEEP_LINE = 1 no firmware do AD10!)
+
+AA 07 0F 60 01 03 14 08 15 30 00 00 00 00 00 00 00 13 01 41
+  → sub 14=08, 15=[30 00 00 00 00 00 00 00], 13=01
+    (LIGA Auto Flow Control ISO-TP por hardware — AFC_CTRL = 1!)
+
+AA 08 0F 60 01 03 10 02 11 02 12 00 00 07 E8 00 00 00 00 99
+  → sub 10=02, 11=02, 12=[00 00 07 E8 00 00 00 00] (filtro RX da ECU = 0x07E8!)
+```
+
+### Efeitos comprovados no log oficial
+- **Multi-frame completo (VIN 17 dígitos em 68 ms, sem Flow Control manual):**
+  - `55 0F 0D 60 0A 0B 08 07 E8 10 14 49 02 01 39 42 47 F6` → `9BG`
+  - `55 10 0D 60 0A 0B 08 07 E8 21 4B 54 36 39 4C 30 46 90` → `KT69L0F`
+  - `55 11 0D 60 0A 0B 08 07 E8 22 47 32 37 36 35 38 31 F0` → `G276581`
+  - Resultado: **`9BGKT69L0FG276581`**.
+- **Métricas reais (`n = 3.994`):**
+  - `TX → RX`: min `36 ms`, **p50 `90 ms`**, p95 `151 ms`, máx `748 ms`.
+  - `RX → próximo TX`: min `0 ms`, **p50 `3 ms`**, p95 `12 ms`.
+  - Folga entre chunks de 20 bytes (`AA 02`, `AA 05`): **`49–90 ms`**.
+  - Keepalive de software: `0x6002 01 80` (volt) a cada **`~12–18 s`**.
+  - Modos DTC (`03/07/0A`): enviados com len ISO-TP **`01`** (`01 03`, `01 07`, `01 0A`).
+- **Implementado na `v1.9.0`** (`initAd10Device()`, `sendCanFrame()`, `handleIsoTpCanData()`, `pollStep()`).
+

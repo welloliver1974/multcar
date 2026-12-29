@@ -636,3 +636,27 @@ MAF alternativo. `setExtended()` atualiza os cards via `EXT_MAP` (PID → id do 
 - **Versões atualizadas:** `v1.8.9`, `versionCode 26`, Service Worker `multcar-pro-v1.8.9`.
 - **Pendência para o notebook:** enviar/analisar **`scratch/capture/blecmd_oficial.log`** (ignorado pelo `.gitignore`) caso as quedas persistam, para copiar o timing/sequência exata do app oficial.
 
+## 33. 🏆 v1.9.0 (29/12/2026) — Descoberta definitiva no `blecmd_oficial.log` (`KEEP_LINE=1` + `AFC_CTRL=1` + VIN 17 dígitos!)
+
+- **Achado central (após envio do `scratch.zip` no Drive e leitura completa de `blecmd_oficial.log`, 12.000 linhas, 0 quedas internas):**
+  - Antes mandávamos **apenas 1 pacote `0x6001` (`AA 02`)** com `KEEP_LINE=0`, `AFC_CTRL=0` e filtro `0x07E0`.
+  - O app oficial manda **5 pacotes `0x6001` idênticos nas 2 sessões (`11:42` e `11:46`)**:
+    1. `AA 02` (`0x6001`, 12 subs): config base (500k, proto `00`, `keep_line=0`).
+    2. `AA 03 / AA 04` (`0x6009 01 00` × 2): sonda inicial PID `0x00`.
+    3. **`AA 05`** (`0x6001`, 4 subs): `08 0B`, `09 [08 07 DF 02 01 00 00 00 00 00 00]`, `0B FF FF`, `0A 03 20` (**keep-alive automático `01 00` a cada `800 ms`**).
+    4. **`AA 06`** (`0x6001`, 1 sub): **`07 01` → LIGA `KEEP_LINE = 1` no firmware**.
+    5. **`AA 07`** (`0x6001`, 3 subs): **`14 08`, `15 [30 00 00 00 00 00 00 00]`, `13 01` → LIGA Flow Control ISO-TP por hardware (`AFC_CTRL = 1`)**.
+    6. **`AA 08`** (`0x6001`, 3 subs): **`10 02`, `11 02`, `12 [00 00 07 E8 00 00 00 00]` → filtro RX `0x07E8`**.
+    7. `AA 09` (`0x6009 01 00`), `AA 0A..0E` (`0x6002`: `82, 81, 80, 83, 86`).
+    8. `AA 0F` (`09 02` via **`0x07DF`**) → **devolve os 3 frames em 68 ms**: **`9BGKT69L0FG276581`** (VIN completo de 17 caracteres!).
+  - *Correção da seção 31.1:* o AD10 `V01.20` **lê sim o VIN completo** — só faltavam `AA 07` (`AFC_CTRL=1`) e `AA 08` (filtro `0x07E8`).
+- **Mudanças aplicadas na `v1.9.0`:**
+  - `initAd10Device()` reescrito para replicar **1:1** a sequência oficial (`AA 01..0F`), aguardando ACK/resposta em cada etapa (pulando `09 02` apenas no auto-reconnect).
+  - Flow Control manual em JS removido de `handleIsoTpCanData()` (evita colisão com o `AFC_CTRL=1` do firmware) e `sendAd10VinRequest()`/`sendAd10CalidRequest()` de volta em **`0x07DF`**.
+  - Folga de **`60 ms` entre chunks de 20 bytes** em `sendCanFrame()` (oficial: `49–90 ms`).
+  - Polling `request-response` com folga de **`45 ms`** após RX + **`0x6002 01 80` (volt)** periódico a cada **`~16 s`** (oficial: 43× em ~7 min) + `pausePollingUntil` em `btnScanDtc`.
+  - Guarda **`bleConnId`** nos **3 pontos** que chamam `connect()` para ignorar `disconnect` atrasado de conexões antigas.
+  - **Painel principal:** `Recorde 0–100` substituído por **Nível do tanque (%)** (PID `0x2F` suavizado com média móvel de 5 amostras) + **Distância da sessão (km)** no subtítulo de `Tempo em viagem`.
+- **Versões atualizadas:** `v1.9.0`, `versionCode 27`, Service Worker `multcar-pro-v1.9.0`.
+
+
