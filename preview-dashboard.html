@@ -1018,7 +1018,7 @@
   <header>
     <div class="brand">
       <h1>MULTCAR</h1>
-      <span class="badge version-badge" id="appVersionBadge" title="Multcar Pro v1.8.8 — BLE writeWithoutResponse, reset TX streak e handshake seguro">v1.8.8</span>
+      <span class="badge version-badge" id="appVersionBadge" title="Multcar Pro v1.8.9 — AD10 request-response, watchdog RX e reconexão blindada">v1.8.9</span>
     </div>
     <div class="header-actions">
       <div class="status-badge" aria-live="polite">
@@ -3393,6 +3393,44 @@ Toque em <em>"⚙️ Provedores"</em> e cole sua chave de API (OpenRouter, Groq,
       }
     }
 
+    let ad10LastRxTs = 0;
+    let ad10PendingWaiter = null;
+
+    function resolveAd10Waiter(seq) {
+      ad10LastRxTs = Date.now();
+      if (ad10PendingWaiter && (ad10PendingWaiter.seq === null || ad10PendingWaiter.seq === seq)) {
+        const w = ad10PendingWaiter;
+        ad10PendingWaiter = null;
+        clearTimeout(w.timer);
+        w.resolve(true);
+      }
+    }
+
+    function waitForAd10Seq(seq, timeoutMs = 850) {
+      if (ad10PendingWaiter) {
+        clearTimeout(ad10PendingWaiter.timer);
+        ad10PendingWaiter.resolve(false);
+        ad10PendingWaiter = null;
+      }
+      return new Promise((resolve) => {
+        const timer = setTimeout(() => {
+          if (ad10PendingWaiter && ad10PendingWaiter.seq === seq) {
+            ad10PendingWaiter = null;
+          }
+          resolve(false);
+        }, timeoutMs);
+        ad10PendingWaiter = { seq, resolve, timer };
+      });
+    }
+
+    function clearAd10PendingWaiter() {
+      if (ad10PendingWaiter) {
+        clearTimeout(ad10PendingWaiter.timer);
+        ad10PendingWaiter.resolve(false);
+        ad10PendingWaiter = null;
+      }
+    }
+
     /**
      * Valida e despacha um quadro 0x55 recebido do dongle.
      */
@@ -3413,6 +3451,7 @@ Toque em <em>"⚙️ Provedores"</em> e cole sua chave de API (OpenRouter, Groq,
       const cmd = ((frame[3] << 8) | frame[4]) & 0xFFFF;
       const payload = frame.slice(5, frame.length - 1);
 
+      resolveAd10Waiter(seq);
       logBle(`✔ Quadro AD10 seq=${seq} cmd=0x${cmd.toString(16).toUpperCase()} payload=[${hexDump(payload)}]`);
 
       const statusEl = document.getElementById('telemetryCanStatus');
@@ -4139,11 +4178,15 @@ Toque em <em>"⚙️ Provedores"</em> e cole sua chave de API (OpenRouter, Groq,
      * cmd=0x6009 (enter/request system), payload=[0B][08][07 DF][02][01][PID][00 x5]
      * Resposta: 0x600A payload=[0B][08][07 E8][len][41][PID][A][B][C][D]...
      */
-    async function sendAd10ObdRequestOficial(pid) {
+    async function sendAd10ObdRequestOficial(pid, waitRx = false, timeoutMs = 850) {
       const payload = [0x0B, 0x08, 0x07, 0xDF, 0x02, 0x01, pid & 0xFF,
                        0x00, 0x00, 0x00, 0x00, 0x00];
       logBle(`→ Pedido oficial 0x6009 PID=0x${pid.toString(16).toUpperCase()} payload=[${hexDump(payload)}]`);
-      await sendCanFrame(buildAd10Packet(0x6009, payload));
+      const pkt = buildAd10Packet(0x6009, payload);
+      const waitPromise = waitRx ? waitForAd10Seq(pkt[1], timeoutMs) : null;
+      await sendCanFrame(pkt);
+      if (waitPromise) return await waitPromise;
+      return true;
     }
 
     /**
@@ -4221,7 +4264,7 @@ Toque em <em>"⚙️ Provedores"</em> e cole sua chave de API (OpenRouter, Groq,
      * (todo byte recebido passa por ble_protocol_analy_char, que só aceita
      * quadros iniciados em 0xAA).
      */
-    async function initAd10Device() {
+    async function initAd10Device(isAutoReconnect = false) {
       const statusEl = document.getElementById('telemetryCanStatus');
       if (statusEl) {
         statusEl.textContent = 'Configurando AD10...';
@@ -4232,9 +4275,10 @@ Toque em <em>"⚙️ Provedores"</em> e cole sua chave de API (OpenRouter, Groq,
       // (toggleBleConnection). Se zerasse aqui, o auto-reconnect reenviaria o
       // can_scan em loop — o dongle reiniciaria infinitamente (bug achado nos
       // prints de 17/11: can_scan em 18:17:01 e de novo em 18:17:40).
-      logBle('Iniciando handshake AD10 (protocolo binário oficial 0xAA)...');
+      logBle(`Iniciando handshake AD10 (protocolo binário oficial 0xAA${isAutoReconnect ? ' — reconexão' : ''})...`);
       ad10RxState = 0;
       ad10RxFrame = [];
+      ad10LastRxTs = Date.now();
 
       try {
         // 1) Identificação do dongle (0x6002) — valida o framing de ponta a ponta
@@ -4265,10 +4309,14 @@ Toque em <em>"⚙️ Provedores"</em> e cole sua chave de API (OpenRouter, Groq,
         await new Promise(r => setTimeout(r, 200));
         if (!isConnectedBle) return;
 
-        // VIN da ECU (modo 09 PID 02) — uma vez, preenche a aba Veículo
-        await sendAd10VinRequest();
-        await new Promise(r => setTimeout(r, 200));
-        if (!isConnectedBle) return;
+        // VIN da ECU (modo 09 PID 02) — apenas na 1ª conexão (no auto-reconnect evita tráfego extra)
+        if (!isAutoReconnect) {
+          await sendAd10VinRequest();
+          await new Promise(r => setTimeout(r, 200));
+          if (!isConnectedBle) return;
+        } else {
+          logBle('↪ Auto-reconnect: pulando pedido 09 02 (VIN) para estabilizar o link.');
+        }
 
         if (statusEl) {
           statusEl.textContent = 'AD10 500k';
@@ -4326,7 +4374,7 @@ Toque em <em>"⚙️ Provedores"</em> e cole sua chave de API (OpenRouter, Groq,
      *   scanning OBD2 — o app só configura e consome o fluxo.
      * - Modo ELM327 Universal: comandos AT ASCII (para dongles ELM327 reais).
      */
-    function startPolling() {
+    function startPolling(isAutoReconnect = false) {
       // Cancela qualquer loop anterior antes de iniciar (evita duplicatas na reconexao)
       stopPolling();
       isPolling = true;
@@ -4334,7 +4382,9 @@ Toque em <em>"⚙️ Provedores"</em> e cole sua chave de API (OpenRouter, Groq,
       pollIndex = 0;
       const enc = new TextEncoder();
 
-      const initFn = (currentObdMode === 'AD10') ? initAd10Device : initElm327Device;
+      const initFn = (currentObdMode === 'AD10')
+        ? () => initAd10Device(isAutoReconnect)
+        : initElm327Device;
 
       initFn().then(() => {
         if (!isPolling || !isConnectedBle || myGen !== pollGeneration) return;
@@ -4427,7 +4477,24 @@ Toque em <em>"⚙️ Provedores"</em> e cole sua chave de API (OpenRouter, Groq,
                   rapidIdx++;
                 }
               }
-              await sendAd10ObdRequestOficial(pid);
+              const silenceMs = ad10LastRxTs ? (Date.now() - ad10LastRxTs) : 0;
+              let gotRx = false;
+              if (ad10LastRxTs && silenceMs > 2000) {
+                // Watchdog de silêncio RX: para de enfileirar PIDs no vazio e envia 1 sonda leve/s
+                logBle(`⏳ Watchdog RX: ${Math.round(silenceMs)} ms sem resposta — enviando sonda leve 0x6002.`);
+                const probePkt = buildAd10Packet(AD10.CMD_OBD, [1, AD10_OBD.VOLT]);
+                const probeWait = waitForAd10Seq(probePkt[1], 900);
+                await sendCanFrame(probePkt);
+                gotRx = await probeWait;
+                if (!isPolling || !isConnectedBle || myGen !== pollGeneration) return;
+                pollingInterval = setTimeout(pollStep, gotRx ? 150 : 1100);
+                return;
+              }
+              gotRx = await sendAd10ObdRequestOficial(pid, true, 850);
+              if (!isPolling || !isConnectedBle || myGen !== pollGeneration) return;
+              // Request-response real: só manda o próximo após o RX chegar (com folga curta de 110ms)
+              pollingInterval = setTimeout(pollStep, gotRx ? 110 : 300);
+              return;
             } else {
               // Modo Universal ELM327: comandos ASCII limpos
               const item = POLL_QUEUE[pollIndex];
@@ -4443,8 +4510,8 @@ Toque em <em>"⚙️ Provedores"</em> e cole sua chave de API (OpenRouter, Groq,
           // Se stopPolling() foi chamado durante o await acima, NÃO reagenda o loop
           if (!isPolling || !isConnectedBle || myGen !== pollGeneration) return;
 
-          // Delay mais estável para não saturar a fila GATT do XTOOL AD10 (Write timeout 5s)
-          const delay = (rxCount > 0) ? 350 : 420;
+          // Delay usado no modo ELM327 (AD10 já reagenda acima por request-response)
+          const delay = (rxCount > 0) ? 200 : 350;
           pollingInterval = setTimeout(pollStep, delay);
         }
 
@@ -4455,6 +4522,7 @@ Toque em <em>"⚙️ Provedores"</em> e cole sua chave de API (OpenRouter, Groq,
     function stopPolling() {
       isPolling = false;
       pollGeneration++;
+      clearAd10PendingWaiter();
       if (pollingInterval) {
         clearTimeout(pollingInterval);
         clearInterval(pollingInterval);
@@ -4523,6 +4591,14 @@ Toque em <em>"⚙️ Provedores"</em> e cole sua chave de API (OpenRouter, Groq,
             if (!window.capacitorCommunityBluetoothLe) throw new Error('BLE nativo indisponível');
             const BC = window.capacitorCommunityBluetoothLe.BleClient;
             logBle(`↻ Tentativa de reconexão ${triesCycle}/${MAX_RECONNECT_TRIES} (${mac})…`);
+            if (triesCycle > 1) {
+              try { await BC.disconnect(mac); } catch {}
+              await new Promise(r => setTimeout(r, 300));
+              if (mySession !== ad10ReconnectSession || ad10SuppressAutoReconnect) {
+                ad10ReconnectInFlight = false;
+                return;
+              }
+            }
             await BC.connect(mac, () => {
               // Queda durante o próprio setup é tratada pelo fluxo/catch abaixo
               if (ad10ReconnectInFlight) {
@@ -4554,27 +4630,32 @@ Toque em <em>"⚙️ Provedores"</em> e cole sua chave de API (OpenRouter, Groq,
             isConnectedBle = true;
             ad10ReconnectInFlight = false;
             ad10ReconnectTries = 0;
+            ad10TxFailStreak = 0;
             logBle('✔ Reconectado ao AD10 — retomando telemetria…');
             connDot.className = 'dot connected';
             connText.textContent = 'AD10 OK';
             btnConnectBle.textContent = '🔌 Desconectar';
             btnConnectBle.classList.add('btn-secondary');
-            // ⚠️ NÃO chamar initAd10Device() aqui: startPolling() já faz o handshake.
+            // ⚠️ NÃO chamar initAd10Device() aqui: startPolling(true) já faz o handshake (sem VIN).
             //    Chamar os dois causava handshake duplo -> 2 loops -> write timeout.
-            startPolling();
+            startPolling(true);
           } catch (e) {
-            ad10ReconnectInFlight = false;
             logBle(`↻ Falha na reconexão ${triesCycle}/${MAX_RECONNECT_TRIES}: ${e.message || e}`);
             if (mySession !== ad10ReconnectSession) return;
             if (!isConnectedBle) {
               if (triesCycle < MAX_RECONNECT_TRIES) {
                 const nextDelay = RECONNECT_DELAYS[triesCycle - 1] || 15000;
+                // Mantém ad10ReconnectInFlight = true para impedir loop paralelo / reset para 1/12
+                ad10ReconnectInFlight = true;
                 scheduleNext(nextDelay);
               } else {
+                ad10ReconnectInFlight = false;
                 ad10ReconnectTries = 0;
                 logBle(`✖ Reconexão automática falhou após ${MAX_RECONNECT_TRIES} tentativas.`);
                 showToast('⚠️ Reconexão automática falhou', `O AD10 não reconectou sozinho após ${MAX_RECONNECT_TRIES} tentativas. Toque em <strong>Conectar</strong> para tentar novamente.`, 'warning', 7000);
               }
+            } else {
+              ad10ReconnectInFlight = false;
             }
           }
         };
@@ -4642,7 +4723,7 @@ Toque em <em>"⚙️ Provedores"</em> e cole sua chave de API (OpenRouter, Groq,
       const can = document.getElementById('telemetryCanStatus')?.textContent || '--';
       const recentLogs = bleLogs.slice(-10).join('<br>');
       const msg = `
-        <strong>Versão do App:</strong> v1.8.8 (Build 29/12 — writeWithoutResponse, reset TX streak, handshake seguro)<br>
+        <strong>Versão do App:</strong> v1.8.9 (Build 29/12 — request-response AD10, watchdog RX, reconexão blindada)<br>
         <strong>Modo OBD Ativo:</strong> ${currentObdMode === 'AD10' ? '⚡ AD10 Nativo (binário 0xAA, cmd BIG-ENDIAN)' : '🔌 ELM327 Universal (AT ASCII)'}<br>
         <strong>Dispositivo:</strong> ${dev}<br>
         <strong>CAN Status:</strong> ${can}<br>
@@ -4756,6 +4837,7 @@ Toque em <em>"⚙️ Provedores"</em> e cole sua chave de API (OpenRouter, Groq,
 
       if (activeChannelList.length === 0) {
         showToast('⚠️ Notificações BLE', 'Falha ao registrar notificação no canal 0003.', 'warning', 4000);
+        throw new Error('Falha ao ativar notificação RX (0003)');
       } else {
         showToast('🛰️ AD10 Conectado!', `GATT estável! Canal RX 0003 ativo. Lendo ECU GM...`, 'success', 3000);
       }

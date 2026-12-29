@@ -617,3 +617,22 @@ MAF alternativo. `setExtended()` atualiza os cards via `EXT_MAP` (PID → id do 
 
 ### 31.4. Próximo passo acordado
 - Aguardar teste de campo da **`v1.8.8`** (`writeWithoutResponse`) antes de novas alterações de código (incluindo eventual adição de `0x06`, `0x03`, `0x1F` e Modo `02`).
+
+## 32. 🛡️ v1.8.9 (29/12/2026) — `request-response` real, watchdog RX e reconexão blindada
+
+- **Diagnóstico nos logs reais pós-`v1.8.8` (`multcar_log_2026-12-29T15-32-54-270Z.txt`, 13 quedas em 13,3 min):**
+  - `writeWithoutResponse` zerou `Write timeout` e `status code 201`, mas as quedas continuaram ocorrendo **~5,01–5,24 s após o último RX** (assinatura de timeout de supervisão do link BLE).
+  - Teste paralelo do usuário confirmou que o **app oficial XTOOL não cai** → causa é diferença de fluxo/timing no app, não hardware.
+  - Quatro problemas reais encontrados no código:
+    1. Polling cego (`setTimeout` 350 ms) encavalava `0x6009` quando a ECU demorava `600–700 ms` e chegou a disparar **11–15 TX no vazio** antes de cair.
+    2. `setupBleGattAndListeners()` engolia `Setting notification timeout.` no canal `0003`, declarava `✔ Reconectado` e iniciava handshake sem RX ativo.
+    3. `tryReconnect()` soltava `ad10ReconnectInFlight = false` antes do `scheduleNext()`, permitindo loop paralelo / reset para `1/12` e tempestade de `status 133 (GATT_ERROR)`.
+    4. `initAd10Device()` reenviava `09 02` (VIN) a cada auto-reconnect.
+- **Correções aplicadas na `v1.8.9`:**
+  - **`request-response` real por `seq`:** `waitForAd10Seq()` / `resolveAd10Waiter()` aguardam o RX correspondente em `handleAd10Frame` (timeout `850 ms`) antes de enviar o próximo `0x6009` (folga `110 ms`).
+  - **Watchdog de silêncio RX:** com `> 2 s` sem RX, pausa os pedidos `0x6009` e envia apenas **1 sonda leve `0x6002 VOLT`** por segundo até o RX voltar.
+  - **`setupBleGattAndListeners()` estrito:** lança erro se `activeChannelList.length === 0` (`0003` falhou).
+  - **`tryReconnect()` blindado:** mantém `ad10ReconnectInFlight = true` entre retries da mesma sessão, faz `BC.disconnect(mac)` limpo antes de cada retry (`triesCycle > 1`), zera `ad10TxFailStreak` e chama `startPolling(true)` (pulando `09 02` no auto-reconnect).
+- **Versões atualizadas:** `v1.8.9`, `versionCode 26`, Service Worker `multcar-pro-v1.8.9`.
+- **Pendência para o notebook:** enviar/analisar **`scratch/capture/blecmd_oficial.log`** (ignorado pelo `.gitignore`) caso as quedas persistam, para copiar o timing/sequência exata do app oficial.
+
