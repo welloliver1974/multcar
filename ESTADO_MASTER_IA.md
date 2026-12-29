@@ -580,6 +580,16 @@ MAF alternativo. `setExtended()` atualiza os cards via `EXT_MAP` (PID → id do 
 - **Diagnóstico (`03/07/0A`) confirmado no log `18:28`:** ECU respondeu `43 00` / `47 00` / `4A 00` (o `P0300` pendente apagou sozinho após ciclo limpo).
 - **Versões atualizadas:** `v1.8.7`, `versionCode 24`, Service Worker `multcar-pro-v1.8.7`.
 
+## 30. 📶 v1.8.8 (29/12/2026) — `writeWithoutResponse`, reset `ad10TxFailStreak` e abort de handshake
+
+- **Causa raiz das quedas no log `29/12` (`7 quedas em 19 min`):** `BleClient.write` (com resposta GATT) travava a fila por exatamente 5s (`Write timeout`) sempre que o AD10 perdia 1 ACK de rádio, seguido por `writeWithoutResponse` numa fila travada (`status code 201`) e cascatas de até 18 erros `Not connected to device.`.
+- **Correções aplicadas:**
+  - `sendCanFrame()` prioriza **`BleClient.writeWithoutResponse`** (com fallback para `BleClient.write` apenas se não for erro de desconexão/status `201`) e aborta se `!isConnectedBle`.
+  - `tryReconnect()` agora zera **`ad10TxFailStreak = 0`** ao reconectar.
+  - `initAd10Device()` aborta imediatamente se a conexão cair no meio do handshake.
+- **Versões atualizadas:** `v1.8.8`, `versionCode 25`, Service Worker `multcar-pro-v1.8.8`.
+
+
 
 
 

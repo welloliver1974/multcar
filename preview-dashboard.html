@@ -1018,7 +1018,7 @@
   <header>
     <div class="brand">
       <h1>MULTCAR</h1>
-      <span class="badge version-badge" id="appVersionBadge" title="Multcar Pro v1.8.7 — VIN prefixo AD10 corrigido + polling 350ms">v1.8.7</span>
+      <span class="badge version-badge" id="appVersionBadge" title="Multcar Pro v1.8.8 — BLE writeWithoutResponse, reset TX streak e handshake seguro">v1.8.8</span>
     </div>
     <div class="header-actions">
       <div class="status-badge" aria-live="polite">
@@ -3856,26 +3856,37 @@ Toque em <em>"⚙️ Provedores"</em> e cole sua chave de API (OpenRouter, Groq,
         lastTxFrame = hexDump(frameBytes);
 
         if (isNativeBle && currentDeviceId && window.capacitorCommunityBluetoothLe) {
+          if (!isConnectedBle) return;
           const BleClient = window.capacitorCommunityBluetoothLe.BleClient;
           const charUuid = AD10_NUS.CHAR_0004;
 
           for (let i = 0; i < frameBytes.length; i += 20) {
+            if (!isConnectedBle) return;
             const chunk = frameBytes.slice(i, i + 20);
             const dataView = new DataView(chunk.buffer, chunk.byteOffset, chunk.byteLength);
 
-            // 1º TENTATIVA: write (com resposta - padrão nativo do app oficial XTOOL BleConnector)
+            // 1º TENTATIVA: writeWithoutResponse (evita travamento GATT de 5s no XTOOL AD10; protocolo 0xAA já tem seq+checksum)
             try {
-              await BleClient.write(currentDeviceId, AD10_NUS.SERVICE, charUuid, dataView);
-              lastWriteInfo = 'Write OK (0004)'; ad10TxFailStreak = 0;
-            } catch (eWriteReq) {
-              // 2º TENTATIVA: writeWithoutResponse (fallback para adaptadores que exigem NoResponse)
-              try {
-                await BleClient.writeWithoutResponse(currentDeviceId, AD10_NUS.SERVICE, charUuid, dataView);
-                lastWriteInfo = 'WriteNoResp OK (0004)'; ad10TxFailStreak = 0;
-              } catch (eWriteCmd) {
+              await BleClient.writeWithoutResponse(currentDeviceId, AD10_NUS.SERVICE, charUuid, dataView);
+              lastWriteInfo = 'WriteNoResp OK (0004)'; ad10TxFailStreak = 0;
+            } catch (eNoResp) {
+              const msg1 = String(eNoResp?.message || eNoResp || '');
+              const isDropped = /not connected|disconnected|status code 201|timeout/i.test(msg1);
+              if (isDropped || !isConnectedBle) {
                 ad10TxFailStreak++;
-                lastWriteInfo = `Erro TX 0004 (${ad10TxFailStreak}x): ${eWriteReq.message || eWriteCmd.message}`;
+                lastWriteInfo = `Erro TX 0004 (${ad10TxFailStreak}x): ${msg1}`;
                 logBle(lastWriteInfo);
+                return;
+              }
+              // 2º TENTATIVA: write (com resposta) apenas se a característica não suportar writeWithoutResponse
+              try {
+                await BleClient.write(currentDeviceId, AD10_NUS.SERVICE, charUuid, dataView);
+                lastWriteInfo = 'Write OK (0004)'; ad10TxFailStreak = 0;
+              } catch (eWriteReq) {
+                ad10TxFailStreak++;
+                lastWriteInfo = `Erro TX 0004 (${ad10TxFailStreak}x): ${eWriteReq?.message || msg1}`;
+                logBle(lastWriteInfo);
+                return;
               }
             }
           }
@@ -4227,14 +4238,19 @@ Toque em <em>"⚙️ Provedores"</em> e cole sua chave de API (OpenRouter, Groq,
 
       try {
         // 1) Identificação do dongle (0x6002) — valida o framing de ponta a ponta
+        if (!isConnectedBle) return;
         await sendAd10ObdCommand([AD10_OBD.SN]);
         await new Promise(r => setTimeout(r, 150));
+        if (!isConnectedBle) return;
         await sendAd10ObdCommand([AD10_OBD.VERSION]);
         await new Promise(r => setTimeout(r, 150));
+        if (!isConnectedBle) return;
         await sendAd10ObdCommand([AD10_OBD.VOLT]);
         await new Promise(r => setTimeout(r, 150));
+        if (!isConnectedBle) return;
         await sendAd10ObdCommand([AD10_OBD.CAN_TYPE]);
         await new Promise(r => setTimeout(r, 150));
+        if (!isConnectedBle) return;
 
         // ⭐ SEQUENCIA EXATA do app oficial (blecmd.log 15/11):
         //    o oficial NUNCA envia can_scan (0x6003) — vai direto:
@@ -4242,14 +4258,17 @@ Toque em <em>"⚙️ Provedores"</em> e cole sua chave de API (OpenRouter, Groq,
         logBle('→ Config CAN (0x6001) identica ao app oficial...');
         await sendAd10ConfigCommand(buildAd10CanConfigEntries());
         await new Promise(r => setTimeout(r, 150));
+        if (!isConnectedBle) return;
 
         logBle('→ Pedido OBD2 (0x6009) — igual ao app oficial...');
         await sendAd10ObdRequestOficial(0x0C);
         await new Promise(r => setTimeout(r, 200));
+        if (!isConnectedBle) return;
 
         // VIN da ECU (modo 09 PID 02) — uma vez, preenche a aba Veículo
         await sendAd10VinRequest();
         await new Promise(r => setTimeout(r, 200));
+        if (!isConnectedBle) return;
 
         if (statusEl) {
           statusEl.textContent = 'AD10 500k';
@@ -4623,7 +4642,7 @@ Toque em <em>"⚙️ Provedores"</em> e cole sua chave de API (OpenRouter, Groq,
       const can = document.getElementById('telemetryCanStatus')?.textContent || '--';
       const recentLogs = bleLogs.slice(-10).join('<br>');
       const msg = `
-        <strong>Versão do App:</strong> v1.8.7 (Build 28/12 — VIN prefixo AD10 corrigido + polling 350ms)<br>
+        <strong>Versão do App:</strong> v1.8.8 (Build 29/12 — writeWithoutResponse, reset TX streak, handshake seguro)<br>
         <strong>Modo OBD Ativo:</strong> ${currentObdMode === 'AD10' ? '⚡ AD10 Nativo (binário 0xAA, cmd BIG-ENDIAN)' : '🔌 ELM327 Universal (AT ASCII)'}<br>
         <strong>Dispositivo:</strong> ${dev}<br>
         <strong>CAN Status:</strong> ${can}<br>
