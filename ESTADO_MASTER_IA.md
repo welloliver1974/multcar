@@ -589,12 +589,31 @@ MAF alternativo. `setExtended()` atualiza os cards via `EXT_MAP` (PID → id do 
   - `initAd10Device()` aborta imediatamente se a conexão cair no meio do handshake.
 - **Versões atualizadas:** `v1.8.8`, `versionCode 25`, Service Worker `multcar-pro-v1.8.8`.
 
+## 31. 🔍 Análise Técnica (29/12/2026) — Limite VIN/CALID no AD10 e leituras não aproveitadas
 
+### 31.1. VIN (`09 02`) e CALID (`09 04`) completos no XTOOL AD10 `V01.20`
+- **Conclusão:** pelo comando `0x6009` + ISO-TP Flow Control, **não há como ler VIN/CALID inteiros** nesse firmware.
+- Em todos os testes (`0x7DF`, endereço físico `0x7E0`, pausa de polling de ~2,6 s e Flow Control `30 00 14`), o dongle devolve apenas o **First Frame** (`0x600A` com mesmo `seq` do pedido):
+  - **VIN (`09 02`):** `10 14 49 02 01 39 42 47` → `"9BG"`
+  - **CALID (`09 04`):** `10 83 49 04 08 31 32 36` → `"126"`
+- Os quadros consecutivos (`21`, `22`…) não são repassados: no modo `0x6009`, o firmware `V01.20` opera estritamente como **1 pedido → 1 resposta**.
+- **Alternativas teóricas (não testadas):**
+  1. Inspecionar captura do app oficial XTOOL para checar se existe ajuste em `0x6001` (`FILTER_ID`, `FILTER_CNT`, `KEEP_LINE`) que libere multi-frame.
+  2. Usar adaptador com ISO-TP multi-frame nativo (ex.: ELM327 de qualidade, vLinker ou OBDLink).
 
+### 31.2. Leituras do dongle (`0x6002`)
+- Já cobertos e modelados em `AD10_OBD`: `0x80` (tensão), `0x81` (versão), `0x82` (serial), `0x83` (status), `0x84` (baud/bps) e `0x85` (tipo CAN).
+- Mantidos fora de propósito: `0x6003` (`can_scan`/reset — não usado pelo app oficial no polling normal) e `0x6007`/`0x6008` (atualização de firmware — risco).
 
+### 31.3. PIDs da ECU do Prisma (bitmap `41 00 BE 3F B8 13`) e modos OBD2 para backlog
+- Bitmap suportado (`0x01..0x20`): `0x01, 0x03, 0x04, 0x05, 0x06, 0x07, 0x0B, 0x0C, 0x0D, 0x0E, 0x0F, 0x10, 0x11, 0x13, 0x14, 0x15, 0x1C, 0x1F, 0x20`.
+- **Subaproveitados (hoje lidos apenas 1× em `DESCOBERTA`):**
+  - **`0x06` (STFT — correção de combustível de curto prazo):** alta prioridade; junto com `0x07` (LTFT) ajuda a diagnosticar `P0300`.
+  - **`0x03` (Status do sistema de combustível):** indica malha aberta/fechada (*open/closed loop*).
+  - **`0x1F` (Tempo desde a partida do motor):** útil como contexto nos logs.
+- **Outros modos OBD2 padrão (candidatos para teste futuro, sujeitos ao limite de 1 quadro do `0x6009`):**
+  - **Modo `02` (Freeze Frame):** valores dos sensores congelados no momento da falha (ex.: `P0300`); viável pedir PID por PID.
+  - **Modo `06` (Monitoramento interno / contadores de *misfire*):** depende do suporte da ECU Delphi GM.
 
-
-
-
-
-
+### 31.4. Próximo passo acordado
+- Aguardar teste de campo da **`v1.8.8`** (`writeWithoutResponse`) antes de novas alterações de código (incluindo eventual adição de `0x06`, `0x03`, `0x1F` e Modo `02`).
