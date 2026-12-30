@@ -659,4 +659,16 @@ MAF alternativo. `setExtended()` atualiza os cards via `EXT_MAP` (PID → id do 
   - **Painel principal:** `Recorde 0–100` substituído por **Nível do tanque (%)** (PID `0x2F` suavizado com média móvel de 5 amostras) + **Distância da sessão (km)** no subtítulo de `Tempo em viagem`.
 - **Versões atualizadas:** `v1.9.0`, `versionCode 27`, Service Worker `multcar-pro-v1.9.0`.
 
+## 34. ✅ Teste de campo da `v1.9.0` (30/12/2026 manhã) — Validada!
 
+- **Logs analisados no Drive:** `multcar_log_2026-12-30T09-12-11-751Z.txt` (`06:07–06:12`, 4,5 min) e `multcar_log_2026-12-30T10-51-43-456Z.txt` (`07:45–07:49`, 4,7 min).
+- **VIN completo (17 dígitos) validado 4× em ~50–110 ms:** `9BGKT69L0FG276581` (`06:07:42`, `06:08:03`, `06:09:51`, `07:45:19`).
+- **Estabilidade / Reconexão:**
+  - **`0` `Write timeout`**, **`0` `status code 201`**, **`0` `status 133 (GATT_ERROR)`**.
+  - Sessão 2: **`TX: 1046 | RX: 1045` (99,9%)**, `TX → RX` mediano `161 ms`.
+  - Guarda **`bleConnId`** validado em campo (`Queda atrasada de conexão antiga (ignorada)` às `06:09:48`).
+  - Apenas **1 queda no meio de cada sessão** (`06:09:44` e `07:48:46`), ambas reconectadas sozinhas na **tentativa `1/12` em ~5 s** (vs 13 quedas / até 1m34s antes).
+- **Sensores confirmados:** bateria `14,17–15,04 V`, água `30–65 °C`, tanque (`0x2F`) `20–32%`.
+- **Observações menores (sem ajuste imediato — aguardando teste mais longo à noite):**
+  - CALID (`09 04`) ainda veio só no 1º frame (`10 83 ...`, 131 bytes totais).
+  - Uma leitura isolada de `0,05 V` na sessão 1 (se repetir, filtrar `< 5 V` nos alertas/mínimo).
