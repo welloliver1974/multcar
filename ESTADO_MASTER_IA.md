@@ -672,3 +672,16 @@ MAF alternativo. `setExtended()` atualiza os cards via `EXT_MAP` (PID → id do 
 - **Observações menores (sem ajuste imediato — aguardando teste mais longo à noite):**
   - CALID (`09 04`) ainda veio só no 1º frame (`10 83 ...`, 131 bytes totais).
   - Uma leitura isolada de `0,05 V` na sessão 1 (se repetir, filtrar `< 5 V` nos alertas/mínimo).
+
+## 35. ✅ Viagem da tarde `v1.9.0` (30/12/2026) + Pendências para `v1.9.1`
+
+- **Logs analisados no Drive:** `multcar_log_2026-12-30T21-45-20-537Z.txt` e `multcar_log_2026-12-30T21-53-48-598Z.txt` (`18:36:45 → 18:53:48`, ~17 min, 15.000 linhas cada).
+- **Resultados BLE (`v1.9.0`):**
+  - **Apenas 1 queda real no trajeto inteiro** (`18:45:20`), reconectou sozinho na **tentativa `1/12` em `5,2 s`** e seguiu **8 min 23 s** sem cair até desligar (`18:53:48`).
+  - Taxa de resposta: **`2447 TX / 2444 RX` (99,88%)** e **`2445 TX / 2443 RX` (99,92%)**; latência `TX → RX` mediana **`131 ms`**.
+  - **`0` `Write timeout`**, **`0` `status code 201`**, **`0` `status 133 (GATT_ERROR)`**.
+- **Saúde do Prisma:** bateria `12,64–14,05 V` (1 outlier `0,178 V`), água `65–72 °C`, vel. `0–48 km/h`, LTFT `-7,0% a +5,5%`, tanque (`0x2F`) `17–20% → 13–16%`.
+- **Pendências anotadas para futura `v1.9.1` (aguardando mais uso antes de subir):**
+  1. **Pausar `Tempo em viagem` (`dashTripTime`) quando desconectado:** em `index.html:1855`, hoje usa `nowMs - tripStartTimestamp` direto; trocar por acumulador `tripElapsedSec` que só soma enquanto `(isConnectedBle || isSimulating) && telemetryFresh`.
+  2. **Filtrar leituras absurdas de tensão (`< 5 V`):** ignorar outliers (`0,05 V` / `0,178 V`) no painel, mínimo e alertas.
+
