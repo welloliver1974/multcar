@@ -685,3 +685,17 @@ MAF alternativo. `setExtended()` atualiza os cards via `EXT_MAP` (PID → id do 
   1. **Pausar `Tempo em viagem` (`dashTripTime`) quando desconectado:** em `index.html:1855`, hoje usa `nowMs - tripStartTimestamp` direto; trocar por acumulador `tripElapsedSec` que só soma enquanto `(isConnectedBle || isSimulating) && telemetryFresh`.
   2. **Filtrar leituras absurdas de tensão (`< 5 V`):** ignorar outliers (`0,05 V` / `0,178 V`) no painel, mínimo e alertas.
 
+## 36. 📋 Log noturno `v1.9.0` (30/12/2026 `22:14–22:36 BRT`)
+
+- **Log analisado no Drive:** `multcar_log_2026-12-31T01-36-16-713Z.txt` (22 min, `13.808` linhas).
+- **Comunicação BLE:** **`2246 TX / 2230 RX` (99,3%)**, **`0` `Write timeout`**, **`0` `status 201`**, **`0` checksum inválido**.
+- **Melhor trecho:** **`22:20:13 → 22:33:51` (13 min 38 s sem nenhuma queda)**.
+- **Quedas (6 no meio + 1 ao desligar em `22:36:16`, `RPM=0` / `12,44 V`):**
+  - Rajada inicial `22:15–22:20` (4 quedas com `status 133`: `11/12` em 1m45s, `4/12`, `7/12`, `3/12`).
+  - Final rápido (`22:33:51`: `1/12` em 5 s; `22:35:00`: `2/12` em 16 s).
+  - Em `22:36:12`, `Watchdog RX` segurou engasgo de ~2,3 s e o AD10 devolveu os frames enfileirados (`BE`, `BF`, `BD`, `C0`).
+- **Saúde do Prisma:** bateria `13,83–14,44 V` (0 outliers), água `46–74 °C`, até `52 km/h` / `2899 RPM`, LTFT `-5,5% a +7,0%`, tanque (`0x2F`) `18,4% → 11,0%`.
+- **Pendência opcional adicional para `v1.9.1`:**
+  3. **Ajustar backoff em `status 133`:** reduzir a espera longa (`15 s`) nas tentativas finais/rajadas para reconectar mais rápido em cenários como o das `22:15`.
+
+
